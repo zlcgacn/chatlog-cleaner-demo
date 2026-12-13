@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chatlog-cleaner · 分阶段流程演示 (含 PR #27)</title>
+<style>
+:root { color-scheme: dark; font: 15px/1.55 Consolas, 'Cascadia Mono', monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #14181d; color: #e2e8f0; }
+nav { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .65rem 1rem; background: #222832; z-index: 1; align-items: center; }
+main { padding: .65rem 1rem 2rem; }
+h2 { font: inherit; font-weight: 700; margin: .25rem 0; color: #ebf4ff; }
+section { scroll-margin-top: 4rem; margin: 1.2rem 0; border: 1px solid #39444f; background: #191f26; }
+section > header { padding: .55rem .8rem; background: #242c36; display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
+.panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #39444f; }
+.panes > div:first-child { grid-column: 1 / -1; order: 1; }
+.panes > div { display: flex; flex-direction: column; min-width: 0; background: #191f26; }
+.label { display: block; padding: .4rem .7rem; background: #202833; }
+textarea, pre { min-width: 0; margin: 0; padding: .6rem .7rem; overflow: auto; tab-size: 4; font: inherit; }
+pre { min-height: 4rem; height: min(36vh, 24rem); }
+.panes pre:has(> code) { height: auto; max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.panes pre > code { font: inherit; }
+input[type="file"] { max-width: 100%; }
+pre.data { white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea { background: #14181d; color: inherit; border: none; width: 100%; min-height: 9rem; flex: 1; resize: vertical; }
+button, select, input { font: inherit; }
+button { padding: .12rem .55rem; color: inherit; background: #303d4c; border: 1px solid #647c96; cursor: pointer; }
+button:disabled { opacity: .48; cursor: not-allowed; }
+a, output { color: #b2d4fc; }
+.second { margin-top: .65rem; }
+.note { color: #9fb3c8; font-size: .92em; margin-left: auto; }
+:focus-visible { outline: 2px solid #a8c8ff; outline-offset: -2px; }
+@media (max-width: 850px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<nav aria-label="处理阶段">
+  <a href="./index.html">← 返回主演示页</a>
+  <a href="#load">01 读取</a>
+  <a href="#parse">02 解析</a>
+  <a href="#normalize">03 时间规范化</a>
+  <a href="#sort">04 排序</a>
+  <a href="#system">05 系统消息</a>
+  <a href="#mask">06 脱敏</a>
+  <span class="note" id="py-status">正在初始化浏览器 Python 环境…</span>
+</nav>
+<main>
+<section id="load">
+  <header>
+    <h2>01 · load_chat</h2>
+    <button id="load-button">运行读取</button>
+    <button id="fill-demo" type="button">填入 PR #27 示例</button>
+    <output id="load-status" aria-live="polite"></output>
+  </header>
+  <div class="panes">
+    <div><span class="label">源码</span><pre><code id="code-load">加载中…</code></pre></div>
+    <div>
+      <label class="label" for="original">输入 · 聊天记录 <a id="original-file" hidden>下载</a></label>
+      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">[2026.11.9 14:08] 민수: 연락처는 010-1234-5678입니다.
+[2026.11.9 09:30] 지은: 안녕하세요! 오늘 회의 시작할게요.
+[2026.11.9 14:05] 민수: 메일은 minsu@example.com 입니다.
+[2026.11.9 14:07] 지은: 네, 확인했습니다.</textarea>
+      <input id="source-file" type="file" aria-label="选择原始聊天记录文件">
+    </div>
+    <div><span class="label">输出 · list[str] <a id="lines-file" hidden>下载</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
+  </div>
+</section>
+
+<section id="parse">
+  <header>
+    <h2>02 · parse_messages</h2>
+    <button id="parse-button" disabled>运行规范化输入</button>
+    <button id="ai-button" disabled>运行自动分流</button>
+    <output id="parse-status" aria-live="polite"></output>
+  </header>
+  <div class="panes">
+    <div><span class="label">源码 · parse_messages &amp; infer_layout</span><pre><code id="code-parse">加载中…</code></pre></div>
+    <div><span class="label">输入 · 01 的实际输出</span><pre class="data" id="parse-input" tabindex="0"></pre></div>
+    <div><span class="label">规范化输出 · list[dict] <a id="default-file" hidden>下载</a></span><pre class="data" id="parse-output" tabindex="0"></pre></div>
+  </div>
+  <div class="panes second">
+    <div><span class="label">自动分流输出 · list[dict] <a id="ai-file" hidden>下载</a></span>
+      <pre class="data" id="ai-output" tabindex="0"></pre>
+      <details id="review-panel" hidden>
+        <summary>原文校验 <a id="review-file" hidden>下载</a></summary>
+        <pre class="data" id="review-output" tabindex="0"></pre>
+      </details>
+    </div>
+    <div><span class="label">输入 · 同一份 list[str]</span><pre class="data" id="ai-input" tabindex="0"></pre></div>
+  </div>
+</section>
+
+<section id="normalize">
+  <header>
+    <h2>03 · normalize_time (PR #27)</h2>
+    <label>02 的输出
+      <select id="parse-choice">
+        <option value="normalized">规范化输入</option>
+        <option value="default">自动分流</option>
+      </select>
+    </label>
+    <button id="system-button" disabled>运行时间规范化、排序、过滤和脱敏</button>
+  </header>
+  <div class="panes">
+    <div><span class="label">源码</span><pre><code id="code-normalize">加载中…</code></pre></div>
+    <div><span class="label">输入</span><pre class="data" id="waiting-input" tabindex="0"></pre></div>
+    <div><span class="label">输出 <a id="normalize-file" hidden>下载完整结果</a></span><pre class="data" id="normalize-output" tabindex="0"></pre></div>
+  </div>
+</section>
+
+<section id="sort">
+  <header><h2>04 · sort_messages</h2><output id="sort-status" aria-live="polite">等待运行</output></header>
+  <div class="panes">
+    <div><span class="label">源码</span><pre><code id="code-sort">加载中…</code></pre></div>
+    <div><span class="label">输入</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
+    <div><span class="label">输出 <a id="sort-file" hidden>下载完整结果</a></span><pre class="data" id="sort-output" tabindex="0"></pre></div>
+  </div>
+</section>
+
+<section id="system">
+  <header><h2>05 · remove_system_messages</h2><output id="system-status" aria-live="polite">请先运行 02</output></header>
+  <div class="panes">
+    <div><span class="label">源码</span><pre><code id="code-system">加载中…</code></pre></div>
+    <div><span class="label">输入 · 过滤前</span><pre class="data" id="system-input" tabindex="0"></pre></div>
+    <div><span class="label">输出 · 过滤后 <a id="system-file" hidden>下载完整结果</a></span><pre class="data" id="system-output" tabindex="0"></pre></div>
+  </div>
+  <div id="removed-panel" hidden>
+    <span class="label">移除的记录 · 对照原文</span>
+    <pre class="data" id="removed-output" tabindex="0"></pre>
+  </div>
+</section>
+
+<section id="mask">
+  <header><h2>06 · mask_pii</h2><a id="mask-file" hidden>下载清洗结果</a></header>
+  <div class="panes">
+    <div><span class="label">源码</span><pre><code id="code-mask">加载中…</code></pre></div>
+    <div><span class="label">输入</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
+    <div><span class="label">输出</span><pre class="data" id="mask-output" tabindex="0"></pre></div>
+  </div>
+</section>
+</main>
+
+<script src="./pyodide_bridge.js"></script>
+<script>
+const get = id => document.getElementById(id);
+let linesOutput = null;
+let busy = false;
+const outputs = { normalized: '', default: '' };
+
+function buttons(wait) {
+  busy = wait;
+  get('load-button').disabled = busy;
+  get('parse-button').disabled = busy || !linesOutput;
+  get('ai-button').disabled = busy || !linesOutput;
+  get('parse-choice').disabled = busy;
+  get('system-button').disabled = busy || !outputs[get('parse-choice').value];
+  get('source-file').disabled = busy;
+  get('original').readOnly = busy;
+}
+
+function setDownload(id, filename, content, mime = 'application/json;charset=utf-8') {
+  const link = get(id);
+  link.href = ChatlogBridge.makeDownloadUrl(id, content, mime);
+  link.download = filename;
+  link.hidden = false;
+}
+
+function showNext() {
+  const input = outputs[get('parse-choice').value];
+  get('waiting-input').textContent = input;
+  for (const id of ['normalize-output', 'sort-input', 'sort-output', 'system-input', 'system-output', 'mask-input', 'mask-output', 'removed-output']) {
+    get(id).textContent = '';
+  }
+  for (const id of ['normalize-file', 'sort-file', 'system-file', 'mask-file', 'removed-panel']) {
+    get(id).hidden = true;
+  }
+  get('sort-status').textContent = '等待运行';
+  get('system-status').textContent = input ? '等待运行' : '请先运行所选解析模式';
+  buttons(busy);
+}
+
+function invalidate() {
+  linesOutput = null;
+  outputs.normalized = outputs.default = '';
+  for (const id of ['load-output', 'parse-input', 'ai-input', 'parse-output', 'ai-output', 'parse-status', 'review-output']) {
+    get(id).textContent = '';
+  }
+  for (const id of ['original-file', 'lines-file', 'default-file', 'ai-file', 'review-file', 'review-panel']) {
+    get(id).hidden = true;
+  }
+  showNext();
+}
+
+const bootPromise = ChatlogBridge.boot(stage => {
+  if (stage === 'ready') {
+    get('py-status').textContent = 'Python 就绪（浏览器本地执行）';
+    ChatlogBridge.getSources().then(src => {
+      get('code-load').textContent = src.load_chat;
+      get('code-parse').textContent = src.parse_messages;
+      get('code-normalize').textContent = src.normalize_time;
+      get('code-sort').textContent = src.sort_messages;
+      get('code-system').textContent = src.remove_system_messages;
+      get('code-mask').textContent = src.mask_pii;
+    }).catch(() => {});
+  }
+}).catch(err => {
+  get('py-status').textContent = 'Python 加载失败: ' + err.message;
+});
+
+get('fill-demo').onclick = () => {
+  get('source-file').value = '';
+  get('original').value = [
+    '[2026.11.9 14:08] 민수: 연락처는 010-1234-5678입니다.',
+    '[2026.11.9 09:30] 지은: 안녕하세요! 오늘 회의 시작할게요.',
+    '[2026.11.9 14:05] 민수: 메일은 minsu@example.com 입니다.',
+    '[2026.11.9 14:07] 지은: 네, 확인했습니다.'
+  ].join('\n');
+  invalidate();
+};
+
+get('original').addEventListener('input', () => { get('source-file').value = ''; invalidate(); });
+get('source-file').addEventListener('change', () => { get('original').value = ''; invalidate(); });
+get('parse-choice').addEventListener('change', showNext);
+
+get('load-button').addEventListener('click', async () => {
+  if (busy) return;
+  const file = get('source-file').files[0];
+  const text = get('original').value;
+  if (!file && !text) { get('load-status').textContent = '请粘贴原文或选择文件。'; return; }
+  invalidate();
+  buttons(true);
+  get('load-status').textContent = '正在运行…';
+  try {
+    await bootPromise;
+    const rawBytes = file ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(text);
+    const result = await ChatlogBridge.loadBytes(rawBytes);
+    linesOutput = result.output;
+    for (const id of ['load-output', 'parse-input', 'ai-input']) get(id).textContent = linesOutput;
+    setDownload('original-file', '01-原始聊天记录.txt', rawBytes, 'application/octet-stream');
+    setDownload('lines-file', '02-load_chat.json', linesOutput);
+    get('load-status').textContent = '已保存，输出已传给 02';
+  } catch (err) {
+    get('load-status').textContent = err.message;
+  } finally {
+    buttons(false);
+  }
+});
+
+async function runParse(mode) {
+  if (!linesOutput || busy) return;
+  buttons(true);
+  get('parse-status').textContent = mode === 'normalized' ? '正在运行规范化解析…' : '正在运行自动分流…';
+  try {
+    const result = await ChatlogBridge.parseLines(linesOutput, mode);
+    outputs[mode] = result.output;
+    get(mode === 'normalized' ? 'parse-output' : 'ai-output').textContent = result.output;
+    setDownload(mode === 'normalized' ? 'default-file' : 'ai-file', `04-parse_${mode}.json`, result.output);
+    get('parse-choice').value = mode;
+    showNext();
+    const r = result.review;
+    if (mode === 'default') {
+      const summary = `规范化直通 ${r.normalized_count} 条，云端回退原文保留 ${r.fallback_count} 行`;
+      const details = r.issues.slice(0, 50).map(issue => `原文行 ${issue.source_lines.join('、')} · ${issue.reason}`);
+      get('review-output').textContent = [summary, ...details].join('\n\n');
+      get('review-panel').hidden = false;
+      get('review-panel').open = details.length > 0;
+      setDownload('review-file', '05-review.json', result.review_full);
+      get('parse-status').textContent = summary;
+    } else {
+      get('parse-status').textContent = `已完成（直接解析 ${r.normalized_count} 条，回退 ${r.fallback_count} 行），可在 03 继续运行`;
+    }
+  } catch (err) {
+    get('parse-status').textContent = err.message;
+  } finally {
+    buttons(false);
+  }
+}
+
+get('parse-button').addEventListener('click', () => runParse('normalized'));
+get('ai-button').addEventListener('click', () => runParse('default'));
+
+get('system-button').addEventListener('click', async () => {
+  const mode = get('parse-choice').value;
+  if (!outputs[mode] || busy) return;
+  showNext();
+  buttons(true);
+  get('system-status').textContent = '正在处理…';
+  try {
+    const d = await ChatlogBridge.finishPipeline(outputs[mode]);
+    get('normalize-output').textContent = get('sort-input').textContent = d.normalized;
+    setDownload('normalize-file', `05-normalize_time-${mode}.json`, d.normalized);
+    get('sort-status').textContent = d.ordered ? '已按时间排序' : '存在非标准时间，保留原顺序';
+    get('sort-output').textContent = get('system-input').textContent = d.sorted ?? d.normalized;
+    if (d.ordered) setDownload('sort-file', `05-sort_messages-${mode}.json`, d.sorted);
+    get('system-output').textContent = get('mask-input').textContent = d.system;
+    setDownload('system-file', `06-remove_system_messages-${mode}.json`, d.system);
+    get('mask-output').textContent = d.output;
+    setDownload('mask-file', '07-cleaned.txt', d.output, 'text/plain;charset=utf-8');
+    const count = d.total - d.kept;
+    get('system-status').textContent = `输入 ${d.total} 条，移除 ${count} 条，保留 ${d.kept} 条` + (d.uncertain ? ` · 移除项中有 ${d.uncertain} 条无法确认` : '');
+    get('removed-output').textContent = d.removed;
+    get('removed-panel').hidden = !count;
+  } catch (err) {
+    get('system-status').textContent = err.message;
+  } finally {
+    buttons(false);
+  }
+});
+</script>
+</body>
+</html>
