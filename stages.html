@@ -241,7 +241,10 @@ Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
 const get = id => document.getElementById(id);
 let linesOutput = null;
 let busy = false;
-let zh = false;
+const params = new URLSearchParams(location.search);
+let zh = params.get('lang') === 'zh'
+  || location.hash === '#zh'
+  || (params.get('lang') !== 'ko' && location.hash !== '#ko' && localStorage.getItem('chatlog_demo_lang') === 'zh');
 let pyReady = false;
 let pyError = '';
 const outputs = { normalized: '', default: '' };
@@ -250,14 +253,13 @@ const inputs = ['waiting-input', 'sort-input', 'system-input', 'mask-input'];
 const tr = (ko, cn) => zh ? cn : ko;
 
 function applyLanguage() {
-  zh = location.hash === '#zh';
   document.documentElement.lang = tr('ko', 'zh-CN');
   for (const el of document.querySelectorAll('[data-zh]')) {
     el.dataset.ko ??= el.textContent;
     el.textContent = tr(el.dataset.ko, el.dataset.zh);
   }
   const langLink = get('language');
-  langLink.href = tr('#zh', '#ko');
+  langLink.href = tr('?lang=zh', '?lang=ko');
   langLink.textContent = tr('中文', '한국어');
   langLink.lang = tr('zh-CN', 'ko');
   get('home-link').href = tr('./index.html', './index.html#zh');
@@ -395,7 +397,23 @@ get('preset').addEventListener('change', async () => {
 get('original').addEventListener('input', () => { get('preset').value = ''; get('source-file').value = ''; invalidate(); });
 get('source-file').addEventListener('change', () => { get('preset').value = ''; get('original').value = ''; invalidate(); });
 get('parse-choice').addEventListener('change', showNext);
-window.addEventListener('hashchange', applyLanguage);
+get('language').addEventListener('click', e => {
+  e.preventDefault();
+  zh = !zh;
+  try { localStorage.setItem('chatlog_demo_lang', zh ? 'zh' : 'ko'); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('lang', zh ? 'zh' : 'ko');
+  if (url.hash === '#zh' || url.hash === '#ko') url.hash = '';
+  history.replaceState(null, '', url);
+  applyLanguage();
+});
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#zh' || location.hash === '#ko') {
+    zh = location.hash === '#zh';
+    try { localStorage.setItem('chatlog_demo_lang', zh ? 'zh' : 'ko'); } catch {}
+    applyLanguage();
+  }
+});
 applyLanguage();
 
 get('load-button').addEventListener('click', async () => {

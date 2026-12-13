@@ -173,7 +173,11 @@ function controls() {
   for (const el of [input, fileInput, example, get('pick')]) el.disabled = running;
 }
 function language() {
-  zh = location.hash === '#zh';
+  const params = new URLSearchParams(location.search);
+  zh = location.hash === '#zh'
+    || params.get('lang') === 'zh'
+    || (location.hash !== '#ko' && params.get('lang') !== 'ko' && localStorage.getItem('chatlog_demo_lang') === 'zh');
+  try { localStorage.setItem('chatlog_demo_lang', zh ? 'zh' : 'ko'); } catch {}
   document.documentElement.lang = tr('ko', 'zh-CN');
   for (const el of document.querySelectorAll('[data-zh]')) {
     el.dataset.ko ??= el.textContent;
@@ -183,7 +187,7 @@ function language() {
   link.href = tr('#zh', '#ko');
   link.textContent = tr('中文', '한국어');
   link.lang = tr('zh-CN', 'ko');
-  get('stages-link').href = tr('./stages.html', './stages.html#zh');
+  get('stages-link').href = tr('./stages.html?lang=ko', './stages.html?lang=zh');
   get('tip').hidden = !zh;
   example.setAttribute('aria-label', tr('예제 선택', '选择示例'));
   input.setAttribute('aria-label', tr('원본', '原始聊天记录'));
