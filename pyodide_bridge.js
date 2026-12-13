@@ -33,7 +33,7 @@
         instance.FS.mkdirTree('/app/chatlog_cleaner');
         await Promise.all(
           PY_FILES.map(async (relPath) => {
-            const resp = await fetch(`./${relPath}`);
+            const resp = await fetch(`./${relPath}?manual=1`);
             if (!resp.ok) throw new Error(`加载模块失败: ${relPath} (HTTP ${resp.status})`);
             const text = await resp.text();
             instance.FS.writeFile(`/app/${relPath}`, text, { encoding: 'utf8' });
@@ -85,7 +85,10 @@ import demo_runner
       return callRunner('run_load_file', '/tmp/upload_input.bin');
     },
     parseLines: (linesJson, mode) => callRunner('run_parse', linesJson, mode),
-    finishPipeline: (messagesJson) => callRunner('run_finish', messagesJson),
+    normalize: input => callRunner('run_normalize', input),
+    sort: input => callRunner('run_sort', input),
+    system: input => callRunner('run_system', input),
+    mask: input => callRunner('run_mask', input),
     getSources: () => callRunner('get_sources'),
     makeDownloadUrl,
   };

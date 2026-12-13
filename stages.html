@@ -22,6 +22,7 @@ section > header a { margin-left: auto; }
 .output { --accent: #70e6bf; --bar: #143e36; }
 .label { display: block; padding: .6rem 1rem; background: var(--bar,#202833); color: var(--accent,#e2e8f0); font: bold 1.1rem/1.5 system-ui,sans-serif; }
 .label a { float: right; font-size: .9rem; color: white; }
+.output .label a { background:#087554; padding:.12rem .65rem; border-radius:4px; text-decoration:none; }
 textarea, pre { min-width: 0; margin: 0; padding: 1rem; tab-size: 4; font: inherit; }
 pre { min-height: 4rem; height: auto; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
 .source pre { background: #10161e; color: #e2ebf7; }
@@ -121,7 +122,7 @@ a, output { color: #b2d4fc; }
         <option value="default">自动分流</option>
       </select>
     </label>
-    <button id="system-button" disabled>运行时间规范化、排序、过滤和脱敏</button>
+    <button id="normalize-button" disabled>运行时间规范化</button><output id="normalize-status" aria-live="polite"></output>
   <a href="#normalize-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
     <div class="source"><span class="label">源代码</span><pre><code id="code-normalize">加载中…</code></pre></div>
@@ -131,7 +132,7 @@ a, output { color: #b2d4fc; }
 </section>
 
 <section id="sort">
-  <header><h2>04 · 按时间排序　sort_messages</h2><output id="sort-status" aria-live="polite">等待运行</output><a href="#sort-io">跳到输入与输出 ↓</a></header>
+  <header><h2>04 · 按时间排序　sort_messages</h2><button id="sort-button" disabled>运行排序</button><output id="sort-status" aria-live="polite">等待运行</output><a href="#sort-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
     <div class="source"><span class="label">源代码</span><pre><code id="code-sort">加载中…</code></pre></div>
     <div class="input" id="sort-io"><span class="label">输入</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
@@ -140,7 +141,7 @@ a, output { color: #b2d4fc; }
 </section>
 
 <section id="system">
-  <header><h2>05 · 过滤系统通知　remove_system_messages</h2><output id="system-status" aria-live="polite">请先运行 02</output><a href="#system-io">跳到输入与输出 ↓</a></header>
+  <header><h2>05 · 过滤系统通知　remove_system_messages</h2><button id="system-button" disabled>过滤系统通知</button><output id="system-status" aria-live="polite">请先运行 02</output><a href="#system-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
     <div class="source"><span class="label">源代码</span><pre><code id="code-system">加载中…</code></pre></div>
     <div class="input" id="system-io"><span class="label">输入 · 过滤前</span><pre class="data" id="system-input" tabindex="0"></pre></div>
@@ -153,21 +154,24 @@ a, output { color: #b2d4fc; }
 </section>
 
 <section id="mask">
-  <header><h2>06 · 隐藏联系方式　mask_pii</h2><a id="mask-file" hidden>下载清洗结果</a><a href="#mask-io">跳到输入与输出 ↓</a></header>
+  <header><h2>06 · 隐藏联系方式　mask_pii</h2><button id="mask-button" disabled>运行脱敏</button><output id="mask-status" aria-live="polite"></output><a href="#mask-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
     <div class="source"><span class="label">源代码</span><pre><code id="code-mask">加载中…</code></pre></div>
     <div class="input" id="mask-io"><span class="label">输入</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">输出</span><pre class="data" id="mask-output" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出 <a id="mask-file" hidden>下载清洗结果</a></span><pre class="data" id="mask-output" tabindex="0"></pre></div>
   </div>
 </section>
 </main>
 
-<script src="./pyodide_bridge.js"></script>
+<script src="./pyodide_bridge.js?manual=1"></script>
 <script>
 const get = id => document.getElementById(id);
 let linesOutput = null;
 let busy = false;
 const outputs = { normalized: '', default: '' };
+
+const steps = ['normalize', 'sort', 'system', 'mask'];
+const inputs = ['waiting-input', 'sort-input', 'system-input', 'mask-input'];
 
 function buttons(wait) {
   busy = wait;
@@ -175,7 +179,10 @@ function buttons(wait) {
   get('parse-button').disabled = busy || !linesOutput;
   get('ai-button').disabled = busy || !linesOutput;
   get('parse-choice').disabled = busy;
-  get('system-button').disabled = busy || !outputs[get('parse-choice').value];
+  get('preset').disabled = busy;
+  steps.forEach((step, i) => {
+    get(step + '-button').disabled = busy || !get(inputs[i]).textContent;
+  });
   get('source-file').disabled = busy;
   get('original').readOnly = busy;
 }
@@ -187,21 +194,28 @@ function setDownload(id, filename, content, mime = 'application/json;charset=utf
   link.hidden = false;
 }
 
+function clearFrom(start) {
+  for (let i = start; i < steps.length; i++) {
+    const step = steps[i];
+    if (i > start) get(inputs[i]).textContent = '';
+    get(step + '-output').textContent = '';
+    get(step + '-file').hidden = true;
+    get(step + '-status').textContent = get(inputs[i]).textContent ? '等待点击' : '等待上一步';
+  }
+  if (start <= 2) {
+    get('removed-output').textContent = '';
+    get('removed-panel').hidden = true;
+  }
+}
+
 function showNext() {
-  const input = outputs[get('parse-choice').value];
-  get('waiting-input').textContent = input;
-  for (const id of ['normalize-output', 'sort-input', 'sort-output', 'system-input', 'system-output', 'mask-input', 'mask-output', 'removed-output']) {
-    get(id).textContent = '';
-  }
-  for (const id of ['normalize-file', 'sort-file', 'system-file', 'mask-file', 'removed-panel']) {
-    get(id).hidden = true;
-  }
-  get('sort-status').textContent = '等待运行';
-  get('system-status').textContent = input ? '等待运行' : '请先运行所选解析模式';
+  get('waiting-input').textContent = outputs[get('parse-choice').value];
+  clearFrom(0);
   buttons(busy);
 }
 
 function invalidate() {
+  get('load-status').textContent = '';
   linesOutput = null;
   outputs.normalized = outputs.default = '';
   for (const id of ['load-output', 'parse-input', 'ai-input', 'parse-output', 'ai-output', 'parse-status', 'review-output']) {
@@ -285,6 +299,12 @@ get('load-button').addEventListener('click', async () => {
 async function runParse(mode) {
   if (!linesOutput || busy) return;
   buttons(true);
+  outputs[mode] = '';
+  get(mode === 'normalized' ? 'parse-output' : 'ai-output').textContent = '';
+  get(mode === 'normalized' ? 'default-file' : 'ai-file').hidden = true;
+  if (mode === 'default') get('review-panel').hidden = true;
+  get('parse-choice').value = mode;
+  showNext();
   get('parse-status').textContent = mode === 'normalized' ? '正在运行规范化解析…' : '正在运行自动分流…';
   try {
     const result = await ChatlogBridge.parseLines(linesOutput, mode);
@@ -315,33 +335,41 @@ async function runParse(mode) {
 get('parse-button').addEventListener('click', () => runParse('normalized'));
 get('ai-button').addEventListener('click', () => runParse('default'));
 
-get('system-button').addEventListener('click', async () => {
-  const mode = get('parse-choice').value;
-  if (!outputs[mode] || busy) return;
-  showNext();
-  buttons(true);
-  get('system-status').textContent = '正在处理…';
-  try {
-    const d = await ChatlogBridge.finishPipeline(outputs[mode]);
-    get('normalize-output').textContent = get('sort-input').textContent = d.normalized;
-    setDownload('normalize-file', `05-normalize_time-${mode}.json`, d.normalized);
-    get('sort-status').textContent = d.ordered ? '已按时间排序' : '存在非标准时间，保留原顺序';
-    get('sort-output').textContent = get('system-input').textContent = d.sorted ?? d.normalized;
-    if (d.ordered) setDownload('sort-file', `05-sort_messages-${mode}.json`, d.sorted);
-    get('system-output').textContent = get('mask-input').textContent = d.system;
-    setDownload('system-file', `06-remove_system_messages-${mode}.json`, d.system);
-    get('mask-output').textContent = d.output;
-    setDownload('mask-file', '07-cleaned.txt', d.output, 'text/plain;charset=utf-8');
-    const count = d.total - d.kept;
-    get('system-status').textContent = `输入 ${d.total} 条，移除 ${count} 条，保留 ${d.kept} 条` + (d.uncertain ? ` · 移除项中有 ${d.uncertain} 条无法确认` : '');
-    get('removed-output').textContent = d.removed;
-    get('removed-panel').hidden = !count;
-  } catch (err) {
-    get('system-status').textContent = err.message;
-  } finally {
-    buttons(false);
-  }
+steps.forEach((step, i) => {
+  get(step + '-button').addEventListener('click', async () => {
+    const input = get(inputs[i]).textContent;
+    if (busy || !input) return;
+    clearFrom(i);
+    buttons(true);
+    const status = get(step + '-status');
+    status.textContent = '正在运行…';
+    try {
+      const result = await ChatlogBridge[step](input);
+      get(step + '-output').textContent = result.output;
+      if (i + 1 < steps.length) {
+        get(inputs[i + 1]).textContent = result.output;
+        get(steps[i + 1] + '-status').textContent = '等待点击';
+      }
+      status.textContent = '已完成';
+      if (step === 'sort') status.textContent = result.ordered ? '已按时间排序' : '未排序，保留原顺序';
+      if (step === 'system') {
+        const count = result.total - result.kept;
+        get('removed-output').textContent = result.removed;
+        get('removed-panel').hidden = !count;
+        status.textContent = `输入 ${result.total} 条，移除 ${count} 条，保留 ${result.kept} 条` +
+          (result.uncertain ? ` · 移除项中有 ${result.uncertain} 条无法确认` : '');
+      }
+      const mode = get('parse-choice').value;
+      if (step === 'mask') setDownload('mask-file', '07-cleaned.txt', result.output, 'text/plain;charset=utf-8');
+      else setDownload(step + '-file', `0${i + 3}-${step}-${mode}.json`, result.output);
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      buttons(false);
+    }
+  });
 });
+showNext();
 </script>
 </body>
 </html>

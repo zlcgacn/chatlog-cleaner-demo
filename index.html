@@ -15,7 +15,7 @@ b{letter-spacing:.05em}
 h1{font-size:clamp(26px,3vw,48px);letter-spacing:-.055em;margin:2vh 0}
 button,a,select{font:inherit;font-weight:700;color:inherit;cursor:pointer}
 button,select{padding:8px 15px;border:1px solid #8da0a0;border-radius:5px;background:white}
-#go,#download{background:#006958;color:white;padding:10px 24px;border:0;border-radius:5px;text-decoration:none}
+#manual button[data-next],#download{background:#006958;color:white;padding:10px 24px;border:0;border-radius:5px;text-decoration:none}
 button:disabled{opacity:.6;cursor:not-allowed}
 input{max-width:230px;font:inherit;font-size:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
@@ -29,7 +29,7 @@ output{color:#006958;font-weight:bold}
 #removed{height:auto;min-height:0;max-height:150px;padding:8px;border:0}
 details{margin:14px 0}
 summary{cursor:pointer;font-weight:700}
-#steps pre{height:auto;max-height:55vh;font-size:14px;line-height:1.5;font-family:Consolas,"Cascadia Mono",monospace}
+#steps pre{height:auto;max-height:none;overflow:visible;font-size:14px;line-height:1.5;font-family:Consolas,"Cascadia Mono",monospace}
 #links a{margin-right:14px}
 small{color:#47606b}
 mark{background:#006958;color:white}
@@ -51,7 +51,7 @@ mark{background:#006958;color:white}
 </header>
 
 <h1 data-zh="分享聊天记录前，哪些信息需要隐藏？">대화 기록을 공유하기 전에 무엇을 가려야 할까요?</h1>
-<p id="tip" hidden>直接点击「开始清洗」试用示例（已集成 PR #27 时间规范化）。也可以粘贴聊天记录到左侧，或上传 UTF-8 / CP949 文本文件。</p>
+<p id="tip" hidden>按 01 至 06 依次点击，每次只运行一步。也可以粘贴聊天记录到左侧，或上传 UTF-8 / CP949 文本文件。</p>
 
 <div class="bar">
   <select id="example" aria-label="예제 선택">
@@ -66,7 +66,14 @@ mark{background:#006958;color:white}
   <button id="pick" type="button" data-zh="上传文件">파일 선택</button>
   <input type="file" hidden id="file" aria-label="파일 선택">
   <span id="filename" style="overflow-wrap:anywhere"></span>
-  <button id="go" type="button" data-zh="开始清洗">대화 정리하기</button>
+</div>
+<div id="manual" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">
+  <button type="button" data-zh="01 读取">01 읽기</button>
+  <button type="button" disabled data-zh="02 解析">02 분석</button>
+  <button type="button" disabled data-zh="03 统一时间">03 시간 변환</button>
+  <button type="button" disabled data-zh="04 排序">04 정렬</button>
+  <button type="button" disabled data-zh="05 过滤通知">05 알림 제거</button>
+  <button type="button" disabled data-zh="06 脱敏">06 개인정보 가리기</button>
   <output id="load-status"></output>
   <output id="parse-status" aria-live="polite"></output>
 </div>
@@ -83,19 +90,21 @@ mark{background:#006958;color:white}
 [:10] Alex: 시간 앞부분이 깨진 줄 (010-5555-6666)</textarea>
   </section>
   <section>
-    <h2 data-zh="清洗结果">정리한 대화</h2>
+    <div class="bar" style="justify-content:space-between">
+      <h2 data-zh="当前步骤结果">단계별 결과</h2>
+      <a id="download" hidden data-zh="下载结果" download>결과 다운로드</a>
+    </div>
     <pre id="out">실행하면 이곳에 결과가 표시됩니다.</pre>
   </section>
 </div>
 
 <div class="bar">
   <div id="summary" aria-live="polite"></div>
-  <a id="download" hidden download="07-cleaned.txt" data-zh="下载清洗结果 TXT">TXT 다운로드</a>
 </div>
 <div id="warning"></div>
 <pre id="removed" hidden></pre>
 
-<small data-zh="先通过 normalize_time 统一时间格式。所有消息均有标准日期和时间时自动排序。姓名和地址需要自行检查。">먼저 시간 형식을 통일합니다. 모든 메시지의 날짜와 시간이 표준 형식이면 자동 정렬합니다. 이름과 주소는 직접 확인하세요.</small>
+<small data-zh="先通过 normalize_time 统一时间格式。点击排序后，仅在所有消息都有标准日期和时间时排序。姓名和地址需要自行检查。">먼저 시간 형식을 통일합니다. 정렬 버튼을 누르면 모든 메시지의 시간이 표준 형식일 때만 정렬합니다. 이름과 주소는 직접 확인하세요.</small>
 <br>
 <small data-zh="所有运算均在你自己的浏览器内（Pyodide Python）运行，不会上传到任何服务器。云端静态版不含本机 4B AI 模型，结构不一致的混合行将按规则原样保留并标记待核对。">모든 처리는 브라우저 내부(Pyodide Python)에서 실행되며 외부 서버로 전송되지 않습니다. 온라인 정적 데모에는 로컬 4B AI 모델이 없어 불일치 줄은 원문으로 보존됩니다.</small>
 
@@ -106,7 +115,7 @@ mark{background:#006958;color:white}
 </details>
 </main>
 
-<script src="./pyodide_bridge.js"></script>
+<script src="./pyodide_bridge.js?manual=1"></script>
 <script>
 const get = id => document.getElementById(id);
 const input = get('input'), fileInput = get('file'), example = get('example');
@@ -148,6 +157,16 @@ function showError() {
     : tr('실행 중단 · ', '运行中断 · ') + lastError;
 }
 
+const manual = [...document.querySelectorAll('#manual button')];
+const results = [];
+let running = false;
+function controls() {
+  manual.forEach((button, i) => {
+    button.disabled = running || i > results.length;
+    button.toggleAttribute('data-next', i === results.length);
+  });
+  for (const el of [input, fileInput, example, get('pick')]) el.disabled = running;
+}
 function language() {
   zh = location.hash === '#zh';
   document.documentElement.lang = tr('ko', 'zh-CN');
@@ -163,7 +182,7 @@ function language() {
   example.setAttribute('aria-label', tr('예제 선택', '选择示例'));
   input.setAttribute('aria-label', tr('원본', '原始聊天记录'));
   input.placeholder = tr('대화를 입력하세요.', '在这里粘贴聊天记录');
-  if (empty) get('out').textContent = tr('실행하면 이곳에 결과가 표시됩니다.', '点击「开始清洗」后，这里会显示处理结果。');
+  if (empty) get('out').textContent = tr('실행하면 이곳에 결과가 표시됩니다.', '点击 01 读取后，这里会显示当前步骤的结果。');
   if (!runtimeReady && !lastResult && !lastError) {
     get('load-status').textContent = tr('Python 환경 준비 중…', '正在准备浏览器 Python 环境…');
   }
@@ -174,11 +193,14 @@ function language() {
 get('pick').onclick = () => fileInput.click();
 window.addEventListener('hashchange', language);
 language();
+controls();
 
-function reset() {
+function reset(keep = 0) {
+  results.length = keep;
+  controls();
   lastResult = lastError = null;
   empty = false;
-  get('filename').textContent = '';
+  if (!keep) get('filename').textContent = '';
   for (const id of ['summary', 'out', 'warning', 'parse-status', 'removed', 'links']) get(id).textContent = '';
   for (const id of ['steps', 'download', 'removed']) get(id).hidden = true;
   get('steps').open = false;
@@ -218,44 +240,57 @@ const bootPromise = ChatlogBridge.boot(stage => {
   get('load-status').textContent = tr('Python 로드 실패: ', 'Python 加载失败: ') + err.message;
 });
 
-get('go').onclick = async () => {
-  const file = fileInput.files[0];
-  const text = input.value;
-  reset();
-  if (!file && !text.trim()) {
-    lastError = 'empty';
-    showError();
-    return;
-  }
-  const controls = [fileInput, input, example, get('go'), get('pick')];
-  controls.forEach(el => el.disabled = true);
-  try {
-    statusBox.textContent = tr('Python 환경 확인 중…', '正在等待 Python 环境就绪…');
-    await bootPromise;
-    await ChatlogBridge.boot();
-
-    statusBox.textContent = tr('파일 읽는 중…', '正在读取聊天记录…');
-    const bytes = file ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(text);
-    const loaded = await ChatlogBridge.loadBytes(bytes);
-    if (file) input.value = loaded.lines.join('\n');
-
-    statusBox.textContent = tr('메시지 분석 중…', '正在解析消息结构…');
-    const parsed = await ChatlogBridge.parseLines(loaded.output, 'default');
-
-    statusBox.textContent = tr('정규화 및 마스킹 중…', '正在时间规范化与脱敏…');
-    const finished = await ChatlogBridge.finishPipeline(parsed.output);
-    const sources = await ChatlogBridge.getSources();
-    get('source-code').textContent = sources.pipeline;
-
-    lastResult = [finished, parsed.review, { loaded, parsed }];
-    render(...lastResult);
-  } catch (e) {
-    lastError = e.message || String(e);
-    showError();
-  } finally {
-    controls.forEach(el => el.disabled = false);
-  }
-};
+manual.forEach((button, i) => {
+  button.onclick = async () => {
+    if (running || i > results.length) return;
+    const file = fileInput.files[0];
+    const text = input.value;
+    reset(i);
+    if (!i && !file && !text.trim()) {
+      lastError = 'empty';
+      showError();
+      return;
+    }
+    running = true;
+    controls();
+    try {
+      statusBox.textContent = button.textContent + '…';
+      await ChatlogBridge.boot();
+      if (i === 0) {
+        const bytes = file ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(text);
+        results.push(await ChatlogBridge.loadBytes(bytes));
+        if (file) {
+          input.value = results[0].lines.join('\n');
+          get('filename').textContent = file.name;
+        }
+      } else if (i === 1) {
+        results.push(await ChatlogBridge.parseLines(results[0].output, 'default'));
+      } else {
+        const step = ['normalize', 'sort', 'system', 'mask'][i - 2];
+        results.push(await ChatlogBridge[step](results[i - 1].output));
+      }
+      if (i < 5) {
+        get('out').textContent = results[i].output;
+        get('download').href = ChatlogBridge.makeDownloadUrl('current', results[i].output);
+        get('download').download = ['01-load_chat','02-parse_messages','03-normalize_time','04-sort_messages','05-remove_system_messages'][i] + '.json';
+        get('download').hidden = false;
+        statusBox.textContent = button.textContent + tr(' 완료', ' 已完成');
+      } else {
+        const [loaded, parsed, norm, sorted, system, mask] = results;
+        const finished = { ...system, ...mask, ordered: sorted.ordered, normalized: norm.output,
+          sorted: sorted.output, system: system.output };
+        lastResult = [finished, parsed.review, { loaded, parsed }];
+        render(...lastResult);
+      }
+    } catch (e) {
+      lastError = e.message || String(e);
+      showError();
+    } finally {
+      running = false;
+      controls();
+    }
+  };
+});
 
 function render(d, r, artifacts) {
   statusBox.textContent = tr('처리 완료', '清洗完成');
@@ -295,6 +330,7 @@ function render(d, r, artifacts) {
     ? tr('　시간순 정렬', '　已按时间排序')
     : tr('　원래 순서 유지', '　保留原顺序');
 
+  get('download').download = '06-cleaned.txt';
   get('download').href = ChatlogBridge.makeDownloadUrl('clean', d.output, 'text/plain;charset=utf-8');
   get('download').hidden = false;
 

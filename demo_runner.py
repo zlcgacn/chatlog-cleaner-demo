@@ -67,29 +67,44 @@ def run_parse(lines_json, mode="default"):
     )
 
 
-def run_finish(messages_json):
-    """Run normalize_time -> sort_messages -> remove_system_messages -> mask_pii."""
+def _rows(messages):
+    return json.dumps(messages, ensure_ascii=False, indent=2) + "\n"
+
+
+def run_normalize(messages_json):
     messages = json.loads(messages_json)
     for row in messages:
         try:
             row["time"] = normalize_time(row["time"])
         except ValueError:
             continue
-    normalized_json = json.dumps(messages, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({"output": _rows(messages)})
 
+
+def run_sort(messages_json):
+    messages = json.loads(messages_json)
     ordered = bool(messages) and all(sortable(row.get("time")) for row in messages)
     if ordered:
         messages = sort_messages(messages)
-        sorted_json = json.dumps(messages, ensure_ascii=False, indent=2) + "\n"
-    else:
-        sorted_json = None
+    return json.dumps({"output": _rows(messages), "ordered": ordered})
 
+
+def run_system(messages_json):
+    messages = json.loads(messages_json)
     kept = remove_system_messages(messages)
     kept_ids = {id(message) for message in kept}
     removed = [message for message in messages if id(message) not in kept_ids]
-    system_json = json.dumps(kept, ensure_ascii=False, indent=2) + "\n"
-    removed_json = json.dumps(removed, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({
+        "output": _rows(kept),
+        "removed": _rows(removed),
+        "total": len(messages),
+        "kept": len(kept),
+        "uncertain": sum(bool(message.get("status")) for message in removed),
+    })
 
+
+def run_mask(messages_json):
+    kept = json.loads(messages_json)
     output = []
     changed = pending = 0
     for row in kept:
@@ -104,22 +119,7 @@ def run_finish(messages_json):
         output.append(prefix + text)
     clean_text = "".join(line + "\n" for line in output)
 
-    return json.dumps(
-        {
-            "ordered": ordered,
-            "normalized": normalized_json,
-            "sorted": sorted_json,
-            "system": system_json,
-            "removed": removed_json,
-            "output": clean_text,
-            "total": len(messages),
-            "kept": len(kept),
-            "uncertain": sum(bool(message.get("status")) for message in removed),
-            "changed": changed,
-            "pending": pending,
-        },
-        ensure_ascii=False,
-    )
+    return json.dumps({"output": clean_text, "changed": changed, "pending": pending})
 
 
 def get_sources():
@@ -152,7 +152,7 @@ def get_sources():
             core.sort_messages,
             core.remove_system_messages,
             core.mask_pii,
-            run_finish,
+            run_normalize, run_sort, run_system, run_mask,
         )
     )
     return json.dumps(
