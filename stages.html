@@ -28,7 +28,7 @@ textarea, pre { min-width: 0; margin: 0; padding: 1rem; tab-size: 4; font: inher
 pre { min-height: 4rem; height: auto; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
 .source pre { background: #10161e; color: #e2ebf7; }
 .source code { font: inherit; }
-pre.data, .input textarea { max-height: clamp(12rem, 36vh, 24rem); overflow: auto; }
+pre.data, .input textarea { min-height: 28rem; max-height: 75vh; overflow: auto; }
 @media (max-width: 850px) {
   nav { position: static; }
   main { padding: .4rem; }
@@ -58,7 +58,7 @@ button:enabled:hover { background: #c5e5ff; }
 #preset { width: min(100%, 24rem); }
 #source-file { width: min(100%, 15rem); }
 .actions + .input, .actions + .input + .output { margin-top: -.55rem; }
-.panes > .input > pre, .panes > .output > pre { min-height: 9rem; }
+.panes > .input > pre, .panes > .output > pre { min-height: 28rem; }
 .label { display: flex; flex-wrap: wrap; align-items:center; justify-content:space-between; gap:.5rem; min-height:3.15rem; }
 @media (max-width: 850px) {
   .actions { scroll-margin-top: .5rem; padding: .7rem; display:grid; grid-template-columns: 1fr auto; }
@@ -69,7 +69,7 @@ button:enabled:hover { background: #c5e5ff; }
   .actions + .input, .actions + .input + .output { margin-top: 0; }
   .actions output { flex-basis: 100%; }
   .actions a { margin-left: 0; }
-  pre.data, .input textarea { max-height: clamp(9rem, 25vh, 16rem); }
+  pre.data, .input textarea { min-height: 16rem; max-height: 55vh; }
 }
 button:disabled { opacity: .48; cursor: not-allowed; }
 a, output { color: #b2d4fc; }
@@ -154,6 +154,13 @@ Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
   <div class="panes second">
     <aside class="actions" role="group" id="ai-io">
       <strong data-zh="02 · 自动分流">02 · 자동 분기 모드</strong>
+      <select id="ai-model" aria-label="AI 모델 선택">
+        <option value="Qwen3-0.6B" data-zh="浏览器 AI：Qwen3-0.6B (WebGPU·轻量推荐)">브라우저 AI: Qwen3-0.6B (경량 WebGPU)</option>
+        <option value="Qwen2.5-1.5B-Instruct" data-zh="浏览器 AI：Qwen2.5-1.5B (WebGPU·高精度)">브라우저 AI: Qwen2.5-1.5B (고정밀 WebGPU)</option>
+        <option value="Qwen3-1.7B" data-zh="浏览器 AI：Qwen3-1.7B (WebGPU)">브라우저 AI: Qwen3-1.7B (WebGPU)</option>
+        <option value="wasm" data-zh="浏览器 AI：Qwen2.5-0.5B (无显卡 WASM)">브라우저 AI: Qwen2.5-0.5B (CPU WASM)</option>
+      </select>
+      <button id="preload-ai" type="button" data-zh="预加载模型">AI 모델 미리 받기</button>
       <button id="ai-button" disabled data-zh="运行自动分流">자동 분기 실행</button>
       <output id="ai-status" aria-live="polite"></output>
       <a href="#parse" data-zh="↑ 源代码">↑ 소스 코드</a>
@@ -236,6 +243,7 @@ Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
 </section>
 </main>
 
+<script src="./browser_llm.js"></script>
 <script src="./pyodide_bridge.js?manual=1"></script>
 <script>
 const get = id => document.getElementById(id);
@@ -443,6 +451,31 @@ get('load-button').addEventListener('click', async () => {
   }
 });
 
+function syncAiModel() {
+  const val = get('ai-model').value;
+  if (val === 'wasm') {
+    ChatlogBrowserLLM.config.backend = 'wasm';
+  } else {
+    ChatlogBrowserLLM.config.backend = 'auto';
+    ChatlogBrowserLLM.config.modelBase = val;
+  }
+}
+get('ai-model').addEventListener('change', syncAiModel);
+syncAiModel();
+get('preload-ai').addEventListener('click', async () => {
+  syncAiModel();
+  const btn = get('preload-ai');
+  btn.disabled = true;
+  try {
+    const id = await ChatlogBrowserLLM.preload(msg => { get('ai-status').textContent = msg; });
+    get('ai-status').textContent = tr('브라우저 AI 준비 완료: ', '浏览器 AI 模型已就绪：') + id;
+  } catch (err) {
+    get('ai-status').textContent = tr('모델 로드 실패: ', '模型加载失败：') + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 async function runParse(mode) {
   if (!linesOutput || busy) return;
   const status = get(mode === 'normalized' ? 'parse-status' : 'ai-status');
@@ -457,7 +490,10 @@ async function runParse(mode) {
     ? tr('정규화 분석 실행 중…', '正在运行规范化解析…')
     : tr('자동 분기 실행 중…', '正在运行自动分流…');
   try {
-    const result = await ChatlogBridge.parseLines(linesOutput, mode);
+    if (mode === 'default') syncAiModel();
+    const result = await ChatlogBridge.parseLines(linesOutput, mode, msg => {
+      status.textContent = msg;
+    });
     outputs[mode] = result.output;
     get(mode === 'normalized' ? 'parse-output' : 'ai-output').textContent = result.output;
     setDownload(mode === 'normalized' ? 'default-file' : 'ai-file', `04-parse_${mode}.json`, result.output);
@@ -465,10 +501,17 @@ async function runParse(mode) {
     showNext();
     const r = result.review;
     if (mode === 'default') {
-      const summary = tr(
-        `규칙 직통 ${r.normalized_count}건, 로컬 모델 없음 · 원문 보존 ${r.fallback_count}줄`,
-        `规范化直通 ${r.normalized_count} 条，无本地模型，保留原文 ${r.fallback_count} 行`
-      );
+      const summary = r.fallback_count
+        ? tr(
+            `규칙 직통 ${r.normalized_count}건, AI 미연결 · 원문 보존 ${r.fallback_count}줄` +
+              (r.browser_ai_error ? ` (${r.browser_ai_error})` : ''),
+            `规范化直通 ${r.normalized_count} 条，浏览器 AI 不可用，保留原文 ${r.fallback_count} 行` +
+              (r.browser_ai_error ? ` (${r.browser_ai_error})` : '')
+          )
+        : tr(
+            `규칙 직통 ${r.normalized_count}건, 브라우저 AI ${r.ai_line_count}줄(${r.batches}배치) · 검증 통과 ${r.verified_count}건, 확인 필요 ${r.unconfirmed_count}건`,
+            `规范化直通 ${r.normalized_count} 条，浏览器 AI 处理 ${r.ai_line_count} 行（${r.batches} 批次）· 已核对 ${r.verified_count} 条，待核对 ${r.unconfirmed_count} 条`
+          );
       const details = r.issues.slice(0, 50).map(issue =>
         tr(`원문 ${issue.source_lines.join(', ')}줄 · ${issue.reason}`, `原文行 ${issue.source_lines.join('、')} · ${issue.reason}`)
       );
@@ -480,7 +523,7 @@ async function runParse(mode) {
     } else {
       status.textContent = tr(
         `완료 (직접 추출 ${r.normalized_count}건, 원문 보존 ${r.fallback_count}줄) · 03에서 계속 실행하세요`,
-        `已完成（直接解析 ${r.normalized_count} 条，回退 ${r.fallback_count} 行），可在 03 继续运行`
+        `已完成（直接解析 ${r.normalized_count} 条，未匹配保留 ${r.fallback_count} 行），可在 03 继续运行`
       );
     }
   } catch (err) {

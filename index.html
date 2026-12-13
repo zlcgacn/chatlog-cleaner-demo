@@ -21,7 +21,7 @@ input{max-width:230px;font:inherit;font-size:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
 section{min-width:0}
 h2{font-size:20px;margin:12px 0 6px}
-textarea,pre{width:100%;height:35vh;min-height:236px;margin:0;border:none;border-top:3px solid #193541;padding:16px;background:white;color:inherit;font:clamp(16px,1.24vw,22px)/1.7 "Malgun Gothic","Microsoft YaHei",sans-serif;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;resize:none}
+textarea,pre{width:100%;height:58vh;min-height:420px;margin:0;border:none;border-top:3px solid #193541;padding:16px;background:white;color:inherit;font:clamp(15px,1.15vw,20px)/1.65 "Malgun Gothic","Microsoft YaHei",sans-serif;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;resize:vertical}
 #out{background:#e0f2eb;border-color:#006958}
 output{color:#006958;font-weight:bold}
 #summary{font-size:19px;font-weight:bold;margin:10px 0}
@@ -70,6 +70,13 @@ mark{background:#006958;color:white}
   <button id="pick" type="button" data-zh="上传文件">파일 선택</button>
   <input type="file" hidden id="file" aria-label="파일 선택">
   <span id="filename" style="overflow-wrap:anywhere"></span>
+  <select id="ai-model" aria-label="AI 모델 선택">
+    <option value="Qwen3-0.6B" data-zh="浏览器 AI：Qwen3-0.6B (WebGPU·轻量推荐)">브라우저 AI: Qwen3-0.6B (경량 WebGPU)</option>
+    <option value="Qwen2.5-1.5B-Instruct" data-zh="浏览器 AI：Qwen2.5-1.5B (WebGPU·高精度)">브라우저 AI: Qwen2.5-1.5B (고정밀 WebGPU)</option>
+    <option value="Qwen3-1.7B" data-zh="浏览器 AI：Qwen3-1.7B (WebGPU)">브라우저 AI: Qwen3-1.7B (WebGPU)</option>
+    <option value="wasm" data-zh="浏览器 AI：Qwen2.5-0.5B (无显卡 WASM)">브라우저 AI: Qwen2.5-0.5B (CPU WASM)</option>
+  </select>
+  <button id="preload-ai" type="button" data-zh="预加载模型">AI 모델 미리 받기</button>
 </div>
 <div id="manual" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0">
   <button type="button" data-zh="01 读取">01 읽기</button>
@@ -118,7 +125,7 @@ Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
 
 <small data-zh="先通过 normalize_time 统一时间格式。点击排序后，仅在所有消息都有标准日期和时间时排序。姓名和地址需要自行检查。">먼저 시간 형식을 통일합니다. 정렬 버튼을 누르면 모든 메시지의 시간이 표준 형식일 때만 정렬합니다. 이름과 주소는 직접 확인하세요.</small>
 <br>
-<small data-zh="所有运算均在你自己的浏览器内（Pyodide Python）运行，不会上传到任何服务器。云端静态版不含本机 4B AI 模型，结构不一致的混合行将按规则原样保留并标记待核对。">모든 처리는 브라우저 내부(Pyodide Python)에서 실행되며 외부 서버로 전송되지 않습니다. 온라인 정적 데모에는 로컬 4B AI 모델이 없어 불일치 줄은 원문으로 보존됩니다.</small>
+<small data-zh="所有 Python 解析与浏览器 Qwen AI 模型均直接在你自己的浏览器内（Pyodide + WebGPU/WASM）运行并缓存，无需本机电脑开机，也不会上传到任何服务器。">모든 Python 처리와 브라우저 내장 Qwen AI 모델은 사용자 브라우저(Pyodide + WebGPU/WASM)에서 직접 실행·캐시되며 외부 서버로 전송되지 않습니다.</small>
 
 <details id="steps" hidden>
   <summary data-zh="查看各阶段结果和运行代码">중간 결과와 실행 코드</summary>
@@ -127,6 +134,7 @@ Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
 </details>
 </main>
 
+<script src="./browser_llm.js"></script>
 <script src="./pyodide_bridge.js?manual=1"></script>
 <script>
 const get = id => document.getElementById(id);
@@ -250,6 +258,31 @@ const bootPromise = ChatlogBridge.boot(stage => {
   get('load-status').textContent = tr('Python 로드 실패: ', 'Python 加载失败: ') + err.message;
 });
 
+function syncAiModel() {
+  const val = get('ai-model').value;
+  if (val === 'wasm') {
+    ChatlogBrowserLLM.config.backend = 'wasm';
+  } else {
+    ChatlogBrowserLLM.config.backend = 'auto';
+    ChatlogBrowserLLM.config.modelBase = val;
+  }
+}
+get('ai-model').addEventListener('change', syncAiModel);
+syncAiModel();
+get('preload-ai').addEventListener('click', async () => {
+  syncAiModel();
+  const btn = get('preload-ai');
+  btn.disabled = true;
+  try {
+    const id = await ChatlogBrowserLLM.preload(msg => { statusBox.textContent = msg; });
+    statusBox.textContent = tr('브라우저 AI 준비 완료: ', '浏览器 AI 模型已就绪：') + id;
+  } catch (err) {
+    statusBox.textContent = tr('모델 로드 실패: ', '模型加载失败：') + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 manual.forEach((button, i) => {
   button.onclick = async () => {
     if (running || i > results.length) return;
@@ -274,7 +307,10 @@ manual.forEach((button, i) => {
           get('filename').textContent = file.name;
         }
       } else if (i === 1) {
-        results.push(await ChatlogBridge.parseLines(results[0].output, 'default'));
+        syncAiModel();
+        results.push(await ChatlogBridge.parseLines(results[0].output, 'default', msg => {
+          statusBox.textContent = msg;
+        }));
       } else {
         const step = ['normalize', 'sort', 'system', 'mask'][i - 2];
         results.push(await ChatlogBridge[step](results[i - 1].output));
@@ -325,9 +361,9 @@ function render(d, r, artifacts) {
 
   if (r.fallback_count) {
     get('warning').textContent += tr(
-      `　로컬 AI가 없어 ${r.fallback_count}줄을 원문으로 보존했습니다.`,
-      ` 云端无本地大模型，已原样保留 ${r.fallback_count} 行。`
-    );
+      `　브라우저 AI를 불러올 수 없어 ${r.fallback_count}줄을 원문으로 보존했습니다.`,
+      ` 浏览器 AI 加载失败，已原样保留 ${r.fallback_count} 行。`
+    ) + (r.browser_ai_error ? ` (${r.browser_ai_error})` : '');
   }
   if (d.total > d.kept) {
     let removed;

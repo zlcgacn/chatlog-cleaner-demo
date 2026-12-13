@@ -1,5 +1,6 @@
 """In-browser Pyodide runner for the chatlog-cleaner static GitHub Pages demo."""
 
+from contextlib import nullcontext
 import inspect
 import json
 from datetime import datetime
@@ -7,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from chatlog_cleaner import (
+    _ai,
     _layout,
     load_chat,
     mask_pii,
@@ -65,6 +67,101 @@ def run_parse(lines_json, mode="default"):
         },
         ensure_ascii=False,
     )
+
+
+class _NeedCompletion(BaseException):
+    def __init__(self, key, payload_json):
+        self.key = key
+        self.payload_json = payload_json
+
+
+class _BrowserModelUnavailable(RuntimeError):
+    pass
+
+
+async def run_parse_async(lines_json, mode="default", js_infer=None):
+    """Drive real chatlog_cleaner._ai asynchronously via browser LLM (WebLLM/WASM/API)."""
+    if js_infer is None:
+        return run_parse(lines_json, mode=mode)
+
+    lines = json.loads(lines_json)
+    cache = {}
+
+    orig_exec = _ai.llama_executable
+    orig_model = _ai.local_model_path
+    orig_server = _ai.qwen_server
+    orig_req = _ai.request_completion
+
+    def patched_exec():
+        return Path("browser-llm")
+
+    def patched_model():
+        return Path("browser-qwen")
+
+    def patched_server(_exe, _weights):
+        return nullcontext("browser://llm")
+
+    def patched_req(_url, text, instructions=_ai.INSTRUCTIONS):
+        key = (instructions, text)
+        if key in cache:
+            return cache[key]
+        if instructions == _ai.INSTRUCTIONS:
+            data = json.loads(text) if text.lstrip().startswith("{") else {"target": text}
+            msgs = [{"role": "system", "content": instructions}]
+            if data.get("examples"):
+                msgs.extend(data["examples"])
+            msgs.append({"role": "user", "content": data["target"]})
+            kind = "rows"
+            max_tokens = min(_ai.OUTPUT_TOKENS, 200 + len(data["target"].encode("utf8")))
+        else:
+            msgs = [
+                {"role": "system", "content": instructions},
+                {"role": "user", "content": text},
+            ]
+            kind = "yesno"
+            max_tokens = 32
+        payload = json.dumps({"kind": kind, "messages": msgs, "max_tokens": max_tokens}, ensure_ascii=False)
+        raise _NeedCompletion(key, payload)
+
+    _ai.llama_executable = patched_exec
+    _ai.local_model_path = patched_model
+    _ai.qwen_server = patched_server
+    _ai.request_completion = patched_req
+    try:
+        while True:
+            review = {"version": 10}
+            try:
+                messages = parse_messages(lines, mode=mode, review=review)
+                break
+            except _NeedCompletion as need:
+                try:
+                    reply_json = await js_infer(need.payload_json)
+                    cache[need.key] = (str(reply_json), False)
+                except Exception as exc:
+                    if mode != "ai":
+                        # Fall back cleanly to original ModelUnavailable behavior if browser model cannot run.
+                        _ai.llama_executable = orig_exec
+                        _ai.local_model_path = orig_model
+                        _ai.qwen_server = orig_server
+                        _ai.request_completion = orig_req
+                        review = {"version": 10}
+                        messages = parse_messages(lines, mode=mode, review=review)
+                        review["browser_ai_error"] = str(exc)
+                        break
+                    raise
+        return json.dumps(
+            {
+                "output": json.dumps(messages, ensure_ascii=False, indent=2) + "\n",
+                "review_full": json.dumps(review, ensure_ascii=False, indent=2) + "\n",
+                "review": review,
+            },
+            ensure_ascii=False,
+        )
+    finally:
+        _ai.llama_executable = orig_exec
+        _ai.local_model_path = orig_model
+        _ai.qwen_server = orig_server
+        _ai.request_completion = orig_req
 
 
 def _rows(messages):

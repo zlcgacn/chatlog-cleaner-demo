@@ -84,7 +84,23 @@ import demo_runner
       rt.FS.writeFile('/tmp/upload_input.bin', uint8Array);
       return callRunner('run_load_file', '/tmp/upload_input.bin');
     },
-    parseLines: (linesJson, mode) => callRunner('run_parse', linesJson, mode),
+    parseLines: async (linesJson, mode, onAiProgress) => {
+      if (mode === 'normalized' || !globalThis.ChatlogBrowserLLM) {
+        return callRunner('run_parse', linesJson, mode);
+      }
+      const rt = await boot();
+      const mod = rt.globals.get('demo_runner');
+      const fn = mod.run_parse_async;
+      globalThis.ChatlogBrowserLLM.resetCallCount();
+      const jsInfer = payloadJson => globalThis.ChatlogBrowserLLM.infer(payloadJson, onAiProgress);
+      try {
+        const rawJson = await fn(linesJson, mode, jsInfer);
+        return JSON.parse(rawJson);
+      } finally {
+        if (fn && typeof fn.destroy === 'function') fn.destroy();
+        if (mod && typeof mod.destroy === 'function') mod.destroy();
+      }
+    },
     normalize: input => callRunner('run_normalize', input),
     sort: input => callRunner('run_sort', input),
     system: input => callRunner('run_system', input),
