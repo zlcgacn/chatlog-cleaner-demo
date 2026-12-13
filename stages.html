@@ -63,11 +63,15 @@ a, output { color: #b2d4fc; }
   <header>
     <h2>01 · 读取文件　load_chat</h2>
     <select id="preset">
-      <option value="classic">经典综合案例（三语+冒号+真假脱敏+破损行）</option>
+      <option value="speaker_first_pipe">非标准结构1：说话人 | 时间 | 正文（竖线+乱序）</option>
+      <option value="body_middle_dash">非标准结构2：[时间] 正文 — 说话人（在末尾）</option>
+      <option value="arrow_angle">非标准结构3：时间 -&gt; &lt;说话人&gt; 正文</option>
       <option value="ubuntu_irc">真实 Ubuntu IRC 原文（24行）</option>
-      <option value="damaged">真实随机破损测试集（62行）</option>
+      <option value="whatsapp_slash">真实 WhatsApp 结构（MM/DD/YYYY, HH:MM PM - 人: 话）</option>
       <option value="kakaotalk_android">真实 KakaoTalk Android 导出</option>
-      <option value="dots">PR #27 乱序时间规范化+排序</option>
+      <option value="kakaotalk_csv">真实 KakaoTalk CSV 表格</option>
+      <option value="telegram_notime">真实 Telegram 无时间戳对话</option>
+      <option value="damaged">真实随机破损测试集（62行）</option>
     </select>
     <button id="load-button">运行读取</button>
     <output id="load-status" aria-live="polite"></output>
@@ -76,13 +80,11 @@ a, output { color: #b2d4fc; }
     <div class="source"><span class="label">源代码</span><pre><code id="code-load">加载中…</code></pre></div>
     <div class="input" id="load-io">
       <label class="label" for="original">输入 · 聊天记录 <a id="original-file" hidden>下载</a></label>
-      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">[2026.11.9 14:08] 민수: 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
-[2026.11.9 09:30] 지은: 안녕하세요! “지은님이 들어왔습니다” 알림 테스트 중이에요.
-[2026.11.9 14:05] Alex: [ETA 3:00] confirmed, see https://example.org/a:b
-[2026.11.9 14:06] 지은님이 들어왔습니다.
-[2026.11.9 14:07] 민수: User42:123 / 고객센터 1588-1234 / 주민번호 예시 901010-1234567 (마스킹 제외)
-[2026.11.9 14:09] 서연: 연락처 +82 10-9876-5432, 비상연락 010-1234-5678, 我先去302호了。
-[:10] Alex: 시간 앞부분이 깨진 줄 (010-5555-6666)</textarea>
+      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">민수 | 2026.11.9 14:08 | 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
+지은 | 2026.11.9 09:30 | 안녕하세요! “지은님이 들어왔습니다” 테스트 중이에요.
+Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
+서연 | 2026.11.9 14:09 | 연락처 +82 10-9876-5432, 비상연락 010-1234-5678, 我先去302호了。
+민수 | 2026.11.9 14:07 | User42:123 / 고객센터 1588-1234 / 주민번호 901010-1234567</textarea>
       <input id="source-file" type="file" aria-label="选择原始聊天记录文件">
     </div>
     <div class="output"><span class="label">输出 · list[str] <a id="lines-file" hidden>下载</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
@@ -246,13 +248,7 @@ const bootPromise = ChatlogBridge.boot(stage => {
 });
 
 const STAGE_SAMPLES = {
-  classic: get('original').value,
-  dots: [
-    '[2026.11.9 14:08] 민수: 연락처는 010-1234-5678입니다.',
-    '[2026.11.9 09:30] 지은: 안녕하세요! 오늘 회의 시작할게요.',
-    '[2026.11.9 14:05] 민수: 메일은 minsu@example.com 입니다.',
-    '[2026.11.9 14:07] 지은: 네, 확인했습니다.'
-  ].join('\n')
+  speaker_first_pipe: get('original').value
 };
 
 get('preset').addEventListener('change', async () => {
