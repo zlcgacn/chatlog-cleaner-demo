@@ -45,7 +45,7 @@ mark{background:#006958;color:white}
     <span class="badge" data-zh="浏览器端 Python · 全球固定演示页">브라우저 Python · 온라인 데모</span>
   </div>
   <div class="nav-links">
-    <a href="./stages.html" data-zh="分阶段运行与源码">함수별 실행 화면</a>
+    <a id="stages-link" href="./stages.html" data-zh="分阶段运行与源码">함수별 실행 화면</a>
     <a id="language" href="#zh" lang="zh-CN">中文</a>
   </div>
 </header>
@@ -55,7 +55,8 @@ mark{background:#006958;color:white}
 
 <div class="bar">
   <select id="example" aria-label="예제 선택">
-    <option value="speaker_first_pipe" data-zh="非标准结构1：说话人 | 时间 | 正文（竖线+乱序，默认）">비표준 구조 1: 화자 | 시간 | 본문 (파이프·역순)</option>
+    <option value="all_in_one" data-zh="统合全要素经典测试集（非标准主结构+4种异构混入+系统通知+真假脱敏+破损，默认）">통합 대표 테스트셋 (비표준+이종혼합+알림+마스킹+손상)</option>
+    <option value="speaker_first_pipe" data-zh="非标准结构1：说话人 | 时间 | 正文（竖线+乱序，可触发全量排序）">비표준 구조 1: 화자 | 시간 | 본문 (파이프·정렬)</option>
     <option value="body_middle_dash" data-zh="非标准结构2：[时间] 正文 — 说话人（在末尾）">비표준 구조 2: [시간] 본문 — 화자 (말미)</option>
     <option value="arrow_angle" data-zh="非标准结构3：时间 -> <尖括号说话人> 正文">비표준 구조 3: 시간 -> &lt;화자&gt; 본문</option>
     <option value="ubuntu_irc" data-zh="真实 Ubuntu IRC 原文（[时间] <说话人> @提及: 正文）">실제 Ubuntu IRC: [시간] &lt;화자&gt; 본문 (24줄)</option>
@@ -85,10 +86,20 @@ mark{background:#006958;color:white}
   <section>
     <h2 data-zh="原始聊天记录">원본</h2>
     <textarea spellcheck="false" id="input" aria-label="원본">민수 | 2026.11.9 14:08 | 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
-지은 | 2026.11.9 09:30 | 안녕하세요! “지은님이 들어왔습니다” 테스트 중이에요.
+지은 | 2026.11.9 09:30 | 안녕하세요! “지은님이 들어왔습니다” 알림 테스트 중이에요.
 Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
+[2026.11.9 14:06] 지은님이 들어왔습니다.
+민수 | 2026.11.9 14:07 | User42:123 / 고객센터 1588-1234 / 주민번호 901010-1234567
 서연 | 2026.11.9 14:09 | 연락처 +82 10-9876-5432, 비상연락 010-1234-5678, 我先去302호了。
-민수 | 2026.11.9 14:07 | User42:123 / 고객센터 1588-1234 / 주민번호 901010-1234567</textarea>
+[2026-11-09 14:10] 회의록 공유했어요 — 지은
+小林 | 2026.11.9 14:11 | 进展已经到80%了，明天演示。
+2026-11-09 14:11 -> <민수> minsu@example.com 확인 부탁
+[14:12] <elfy> Unit193: thanks for looking at the 32 bit
+11/09/2026, 2:13 PM - Alex: check attachment
+민수 | 2026.11.9 14:14 | 我把会议时间写在第一页了。
+[:15] Alex: 시간 앞부분이 깨진 줄 (010-5555-6666)
+지은 | 2026.11.9 14:16 | 감사합니다, 고생하셨습니다!
+Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
   </section>
   <section>
     <div class="bar" style="justify-content:space-between">
@@ -121,7 +132,8 @@ Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
 const get = id => document.getElementById(id);
 const input = get('input'), fileInput = get('file'), example = get('example');
 const SAMPLES = {
-  speaker_first_pipe: input.value,
+  all_in_one: input.value,
+  speaker_first_pipe: '',
   body_middle_dash: '',
   arrow_angle: '',
   ubuntu_irc: '',
@@ -171,6 +183,7 @@ function language() {
   link.href = tr('#zh', '#ko');
   link.textContent = tr('中文', '한국어');
   link.lang = tr('zh-CN', 'ko');
+  get('stages-link').href = tr('./stages.html', './stages.html#zh');
   get('tip').hidden = !zh;
   example.setAttribute('aria-label', tr('예제 선택', '选择示例'));
   input.setAttribute('aria-label', tr('원본', '原始聊天记录'));

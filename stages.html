@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>chatlog-cleaner · 分步演示</title>
+<title data-zh="chatlog-cleaner · 分步演示">chatlog-cleaner · 단계별 실행 화면</title>
 <style>
 :root { color-scheme: dark; font: 15px/1.55 Consolas, 'Cascadia Mono', monospace; }
 * { box-sizing: border-box; }
@@ -55,7 +55,7 @@ button:enabled:hover { background: #c5e5ff; }
 .actions output { flex: 1 1 12rem; overflow-wrap: anywhere; }
 .actions a { margin-left: auto; white-space: nowrap; }
 .actions select, .actions label, .actions input { min-width: 0; max-width: 100%; }
-#preset { width: min(100%, 22rem); }
+#preset { width: min(100%, 24rem); }
 #source-file { width: min(100%, 15rem); }
 .actions + .input, .actions + .input + .output { margin-top: -.55rem; }
 .panes > .input > pre, .panes > .output > pre { min-height: 9rem; }
@@ -75,84 +75,94 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 a, output { color: #b2d4fc; }
 .second { padding-top: 0; }
 .note { color: #9fb3c8; font-size: .92em; margin-left: auto; }
+#language { font-weight: 700; padding: .2rem .55rem; border: 1px solid #58708a; border-radius: 4px; text-decoration: none; }
 :focus-visible { outline: 2px solid #a8c8ff; outline-offset: -2px; }
-
 </style>
 </head>
 <body>
-<nav aria-label="处理阶段">
-  <a href="./index.html">← 返回主演示页</a>
-  <a href="#load">01 读取</a>
-  <a href="#parse">02 解析</a>
-  <a href="#normalize">03 时间规范化</a>
-  <a href="#sort">04 排序</a>
-  <a href="#system">05 系统消息</a>
-  <a href="#mask">06 脱敏</a>
-  <span class="note" id="py-status">正在初始化浏览器 Python 环境…</span>
+<nav aria-label="처리 단계">
+  <a id="home-link" href="./index.html" data-zh="← 返回主演示页">← 메인 데모</a>
+  <a href="#load" data-zh="01 读取">01 읽기</a>
+  <a href="#parse" data-zh="02 解析">02 분석</a>
+  <a href="#normalize" data-zh="03 时间规范化">03 시간 변환</a>
+  <a href="#sort" data-zh="04 排序">04 정렬</a>
+  <a href="#system" data-zh="05 系统消息">05 알림 제거</a>
+  <a href="#mask" data-zh="06 脱敏">06 마스킹</a>
+  <span class="note" id="py-status">브라우저 Python 환경 준비 중…</span>
+  <a id="language" href="#zh" lang="zh-CN">中文</a>
 </nav>
 <main>
 <section id="load">
-  <header><h2>01 · 读取文件　load_chat</h2><a href="#load-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="01 · 读取文件　load_chat">01 · 파일 읽기　load_chat</h2><a href="#load-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码</span><pre><code id="code-load">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码">소스 코드</span><pre><code id="code-load">…</code></pre></div>
     <aside class="actions" role="group" id="load-io">
-      <strong>01 · 读取文件</strong>
-      <select id="preset" aria-label="示例聊天记录">
-      <option value="" disabled hidden>自定义输入</option>
-      <option value="speaker_first_pipe">非标准结构1：说话人 | 时间 | 正文（竖线+乱序）</option>
-      <option value="body_middle_dash">非标准结构2：[时间] 正文 — 说话人（在末尾）</option>
-      <option value="arrow_angle">非标准结构3：时间 -&gt; &lt;说话人&gt; 正文</option>
-      <option value="ubuntu_irc">真实 Ubuntu IRC 原文（24行）</option>
-      <option value="whatsapp_slash">真实 WhatsApp 结构（MM/DD/YYYY, HH:MM PM - 人: 话）</option>
-      <option value="kakaotalk_android">真实 KakaoTalk Android 导出</option>
-      <option value="kakaotalk_csv">真实 KakaoTalk CSV 表格</option>
-      <option value="telegram_notime">真实 Telegram 无时间戳对话</option>
-      <option value="damaged">真实随机破损测试集（62行）</option>
-    </select>
-      <input id="source-file" type="file" aria-label="选择原始聊天记录文件">
-    <button id="load-button">运行读取</button>
-    <output id="load-status" aria-live="polite"></output>
-      <a href="#load">↑ 源代码</a>
+      <strong data-zh="01 · 读取文件">01 · 파일 읽기</strong>
+      <select id="preset" aria-label="예시 채팅 기록">
+        <option value="" disabled hidden data-zh="自定义输入">직접 입력</option>
+        <option value="all_in_one" data-zh="统合全要素经典测试集（非标准主结构+4种异构+系统通知+真假脱敏+破损）">통합 대표 테스트셋 (비표준+이종혼합+알림+마스킹+손상)</option>
+        <option value="speaker_first_pipe" data-zh="非标准结构1：说话人 | 时间 | 正文（竖线+乱序，可全量排序）">비표준 구조 1: 화자 | 시간 | 본문 (파이프·정렬)</option>
+        <option value="body_middle_dash" data-zh="非标准结构2：[时间] 正文 — 说话人（在末尾）">비표준 구조 2: [시간] 본문 — 화자 (말미)</option>
+        <option value="arrow_angle" data-zh="非标准结构3：时间 -> <说话人> 正文">비표준 구조 3: 시간 -&gt; &lt;화자&gt; 본문</option>
+        <option value="ubuntu_irc" data-zh="真实 Ubuntu IRC 原文（24行）">실제 Ubuntu IRC 원문 (24줄)</option>
+        <option value="whatsapp_slash" data-zh="真实 WhatsApp 结构（MM/DD/YYYY, HH:MM PM - 人: 话）">실제 WhatsApp: 날짜, 시간 - 화자: 본문</option>
+        <option value="kakaotalk_android" data-zh="真实 KakaoTalk Android 导出">실제 KakaoTalk Android 내보내기</option>
+        <option value="kakaotalk_csv" data-zh="真实 KakaoTalk CSV 表格">실제 KakaoTalk CSV (Date,User,Message)</option>
+        <option value="telegram_notime" data-zh="真实 Telegram 无时间戳对话">실제 Telegram 무시간 대화 (&lt;|화자|&gt;)</option>
+        <option value="damaged" data-zh="真实随机破损测试集（62行）">실제 무작위 손상 테스트셋 (62줄)</option>
+      </select>
+      <input id="source-file" type="file" aria-label="원본 채팅 파일 선택">
+      <button id="load-button" data-zh="运行读取">읽기 실행</button>
+      <output id="load-status" aria-live="polite"></output>
+      <a href="#load" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
     <div class="input">
-      <label class="label" for="original">输入 · 聊天记录 <a id="original-file" hidden>下载原文</a></label>
-      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">민수 | 2026.11.9 14:08 | 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
-지은 | 2026.11.9 09:30 | 안녕하세요! “지은님이 들어왔습니다” 테스트 중이에요.
+      <label class="label" for="original"><span data-zh="输入 · 聊天记录">입력 · 채팅 기록</span> <a id="original-file" hidden data-zh="下载原文">원본 다운로드</a></label>
+      <textarea id="original" placeholder="여기에 채팅 원문을 붙여 넣거나 파일을 선택하세요" spellcheck="false">민수 | 2026.11.9 14:08 | 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
+지은 | 2026.11.9 09:30 | 안녕하세요! “지은님이 들어왔습니다” 알림 테스트 중이에요.
 Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
+[2026.11.9 14:06] 지은님이 들어왔습니다.
+민수 | 2026.11.9 14:07 | User42:123 / 고객센터 1588-1234 / 주민번호 901010-1234567
 서연 | 2026.11.9 14:09 | 연락처 +82 10-9876-5432, 비상연락 010-1234-5678, 我先去302호了。
-민수 | 2026.11.9 14:07 | User42:123 / 고객센터 1588-1234 / 주민번호 901010-1234567</textarea>
-
+[2026-11-09 14:10] 회의록 공유했어요 — 지은
+小林 | 2026.11.9 14:11 | 进展已经到80%了，明天演示。
+2026-11-09 14:11 -> <민수> minsu@example.com 확인 부탁
+[14:12] <elfy> Unit193: thanks for looking at the 32 bit
+11/09/2026, 2:13 PM - Alex: check attachment
+민수 | 2026.11.9 14:14 | 我把会议时间写在第一页了。
+[:15] Alex: 시간 앞부분이 깨진 줄 (010-5555-6666)
+지은 | 2026.11.9 14:16 | 감사합니다, 고생하셨습니다!
+Alex | 2026.11.9 14:17 | The live demo looks ready.</textarea>
     </div>
-    <div class="output"><span class="label">输出 · list[str] <a id="lines-file" hidden>下载</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="输出 · list[str]">출력 · list[str]</span> <a id="lines-file" hidden data-zh="下载">다운로드</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="parse">
-  <header><h2>02 · 解析消息　parse_messages</h2><a href="#parse-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="02 · 解析消息　parse_messages">02 · 메시지 분석　parse_messages</h2><a href="#parse-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码 · parse_messages &amp; infer_layout</span><pre><code id="code-parse">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码 · parse_messages &amp; infer_layout">소스 코드 · parse_messages &amp; infer_layout</span><pre><code id="code-parse">…</code></pre></div>
     <aside class="actions" role="group" id="parse-io">
-      <strong>02 · 规范化输入</strong>
-      <button id="parse-button" disabled>运行规范化解析</button>
-
-    <output id="parse-status" aria-live="polite"></output>
-      <a href="#parse">↑ 源代码</a>
+      <strong data-zh="02 · 规范化输入">02 · 정규화 모드</strong>
+      <button id="parse-button" disabled data-zh="运行规范化解析">정규화 분석 실행</button>
+      <output id="parse-status" aria-live="polite"></output>
+      <a href="#parse" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入 · 01 的实际输出</span><pre class="data" id="parse-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">规范化输出 · list[dict] <a id="default-file" hidden>下载</a></span><pre class="data" id="parse-output" tabindex="0"></pre></div>
+    <div class="input"><span class="label" data-zh="输入 · 01 的实际输出">입력 · 01의 실제 출력</span><pre class="data" id="parse-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="规范化输出 · list[dict]">정규화 출력 · list[dict]</span> <a id="default-file" hidden data-zh="下载">다운로드</a></span><pre class="data" id="parse-output" tabindex="0"></pre></div>
   </div>
   <div class="panes second">
     <aside class="actions" role="group" id="ai-io">
-      <strong>02 · 自动分流</strong>
-      <button id="ai-button" disabled>运行自动分流</button>
+      <strong data-zh="02 · 自动分流">02 · 자동 분기 모드</strong>
+      <button id="ai-button" disabled data-zh="运行自动分流">자동 분기 실행</button>
       <output id="ai-status" aria-live="polite"></output>
-      <a href="#parse">↑ 源代码</a>
+      <a href="#parse" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入 · 同一份 list[str]</span><pre class="data" id="ai-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">自动分流输出 · list[dict] <a id="ai-file" hidden>下载</a></span>
+    <div class="input"><span class="label" data-zh="输入 · 同一份 list[str]">입력 · 동일한 list[str]</span><pre class="data" id="ai-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="自动分流输出 · list[dict]">자동 분기 출력 · list[dict]</span> <a id="ai-file" hidden data-zh="下载">다운로드</a></span>
       <pre class="data" id="ai-output" tabindex="0"></pre>
       <details id="review-panel" hidden>
-        <summary>原文校验 <a id="review-file" hidden>下载</a></summary>
+        <summary><span data-zh="原文校验">원문 검증</span> <a id="review-file" hidden data-zh="下载">다운로드</a></summary>
         <pre class="data" id="review-output" tabindex="0"></pre>
       </details>
     </div>
@@ -160,68 +170,68 @@ Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
 </section>
 
 <section id="normalize">
-  <header><h2>03 · 统一时间　normalize_time</h2><a href="#normalize-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="03 · 统一时间　normalize_time">03 · 시간 형식 통일　normalize_time</h2><a href="#normalize-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码</span><pre><code id="code-normalize">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码">소스 코드</span><pre><code id="code-normalize">…</code></pre></div>
     <aside class="actions" role="group" id="normalize-io">
-      <strong>03 · 统一时间</strong>
-      <label>02 的输出
+      <strong data-zh="03 · 统一时间">03 · 시간 형식 통일</strong>
+      <label><span data-zh="02 的输出">02 출력 선택</span>
       <select id="parse-choice">
-        <option value="normalized">规范化输入</option>
-        <option value="default">自动分流</option>
+        <option value="normalized" data-zh="规范化输入">정규화 모드</option>
+        <option value="default" data-zh="自动分流">자동 분기</option>
       </select>
     </label>
-    <button id="normalize-button" disabled>运行时间规范化</button><output id="normalize-status" aria-live="polite"></output>
-      <a href="#normalize">↑ 源代码</a>
+    <button id="normalize-button" disabled data-zh="运行时间规范化">시간 변환 실행</button><output id="normalize-status" aria-live="polite"></output>
+      <a href="#normalize" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入</span><pre class="data" id="waiting-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">输出 <a id="normalize-file" hidden>下载完整结果</a></span><pre class="data" id="normalize-output" tabindex="0"></pre></div>
+    <div class="input"><span class="label" data-zh="输入">입력</span><pre class="data" id="waiting-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="输出">출력</span> <a id="normalize-file" hidden data-zh="下载完整结果">전체 결과 다운로드</a></span><pre class="data" id="normalize-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="sort">
-  <header><h2>04 · 按时间排序　sort_messages</h2><a href="#sort-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="04 · 按时间排序　sort_messages">04 · 시간순 정렬　sort_messages</h2><a href="#sort-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码</span><pre><code id="code-sort">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码">소스 코드</span><pre><code id="code-sort">…</code></pre></div>
     <aside class="actions" role="group" id="sort-io">
-      <strong>04 · 按时间排序</strong>
-      <button id="sort-button" disabled>运行排序</button><output id="sort-status" aria-live="polite">等待运行</output>
-      <a href="#sort">↑ 源代码</a>
+      <strong data-zh="04 · 按时间排序">04 · 시간순 정렬</strong>
+      <button id="sort-button" disabled data-zh="运行排序">정렬 실행</button><output id="sort-status" aria-live="polite"></output>
+      <a href="#sort" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">输出 <a id="sort-file" hidden>下载完整结果</a></span><pre class="data" id="sort-output" tabindex="0"></pre></div>
+    <div class="input"><span class="label" data-zh="输入">입력</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="输出">출력</span> <a id="sort-file" hidden data-zh="下载完整结果">전체 결과 다운로드</a></span><pre class="data" id="sort-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="system">
-  <header><h2>05 · 过滤系统通知　remove_system_messages</h2><a href="#system-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="05 · 过滤系统通知　remove_system_messages">05 · 시스템 알림 제거　remove_system_messages</h2><a href="#system-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码</span><pre><code id="code-system">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码">소스 코드</span><pre><code id="code-system">…</code></pre></div>
     <aside class="actions" role="group" id="system-io">
-      <strong>05 · 过滤系统通知</strong>
-      <button id="system-button" disabled>过滤系统通知</button><output id="system-status" aria-live="polite">请先运行 02</output>
-      <a href="#system">↑ 源代码</a>
+      <strong data-zh="05 · 过滤系统通知">05 · 시스템 알림 제거</strong>
+      <button id="system-button" disabled data-zh="过滤系统通知">알림 제거 실행</button><output id="system-status" aria-live="polite"></output>
+      <a href="#system" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入 · 过滤前</span><pre class="data" id="system-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">输出 · 过滤后 <a id="system-file" hidden>下载完整结果</a></span><pre class="data" id="system-output" tabindex="0"></pre></div>
+    <div class="input"><span class="label" data-zh="输入 · 过滤前">입력 · 필터 전</span><pre class="data" id="system-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="输出 · 过滤后">출력 · 필터 후</span> <a id="system-file" hidden data-zh="下载完整结果">전체 결과 다운로드</a></span><pre class="data" id="system-output" tabindex="0"></pre></div>
   </div>
   <div id="removed-panel" hidden>
-    <span class="label">移除的记录 · 对照原文</span>
+    <span class="label" data-zh="移除的记录 · 对照原文">제거된 기록 · 원문 대조</span>
     <pre class="data" id="removed-output" tabindex="0"></pre>
   </div>
 </section>
 
 <section id="mask">
-  <header><h2>06 · 隐藏联系方式　mask_pii</h2><a href="#mask-io">跳到运行区 ↓</a></header>
+  <header><h2 data-zh="06 · 隐藏联系方式　mask_pii">06 · 연락처 마스킹　mask_pii</h2><a href="#mask-io" data-zh="跳到运行区 ↓">실행 영역으로 ↓</a></header>
   <div class="panes">
-    <div class="source"><span class="label">源代码</span><pre><code id="code-mask">加载中…</code></pre></div>
+    <div class="source"><span class="label" data-zh="源代码">소스 코드</span><pre><code id="code-mask">…</code></pre></div>
     <aside class="actions" role="group" id="mask-io">
-      <strong>06 · 隐藏联系方式</strong>
-      <button id="mask-button" disabled>运行脱敏</button><output id="mask-status" aria-live="polite"></output>
-      <a href="#mask">↑ 源代码</a>
+      <strong data-zh="06 · 隐藏联系方式">06 · 연락처 마스킹</strong>
+      <button id="mask-button" disabled data-zh="运行脱敏">마스킹 실행</button><output id="mask-status" aria-live="polite"></output>
+      <a href="#mask" data-zh="↑ 源代码">↑ 소스 코드</a>
     </aside>
-    <div class="input"><span class="label">输入</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
-    <div class="output"><span class="label">输出 <a id="mask-file" hidden>下载清洗结果</a></span><pre class="data" id="mask-output" tabindex="0"></pre></div>
+    <div class="input"><span class="label" data-zh="输入">입력</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label"><span data-zh="输出">출력</span> <a id="mask-file" hidden data-zh="下载清洗结果">정리 결과 다운로드</a></span><pre class="data" id="mask-output" tabindex="0"></pre></div>
   </div>
 </section>
 </main>
@@ -231,10 +241,38 @@ Alex | 2026.11.9 14:05 | [ETA 3:00] confirmed, see https://example.org/a:b
 const get = id => document.getElementById(id);
 let linesOutput = null;
 let busy = false;
+let zh = false;
+let pyReady = false;
+let pyError = '';
 const outputs = { normalized: '', default: '' };
-
 const steps = ['normalize', 'sort', 'system', 'mask'];
 const inputs = ['waiting-input', 'sort-input', 'system-input', 'mask-input'];
+const tr = (ko, cn) => zh ? cn : ko;
+
+function applyLanguage() {
+  zh = location.hash === '#zh';
+  document.documentElement.lang = tr('ko', 'zh-CN');
+  for (const el of document.querySelectorAll('[data-zh]')) {
+    el.dataset.ko ??= el.textContent;
+    el.textContent = tr(el.dataset.ko, el.dataset.zh);
+  }
+  const langLink = get('language');
+  langLink.href = tr('#zh', '#ko');
+  langLink.textContent = tr('中文', '한국어');
+  langLink.lang = tr('zh-CN', 'ko');
+  get('home-link').href = tr('./index.html', './index.html#zh');
+  get('preset').setAttribute('aria-label', tr('예시 채팅 기록', '示例聊天记录'));
+  get('source-file').setAttribute('aria-label', tr('원본 채팅 파일 선택', '选择原始聊天记录文件'));
+  get('original').placeholder = tr('여기에 채팅 원문을 붙여 넣거나 파일을 선택하세요', '粘贴聊天原文，也可以选择原始文件');
+  if (pyError) {
+    get('py-status').textContent = tr('Python 로드 실패: ', 'Python 加载失败: ') + pyError;
+  } else if (pyReady) {
+    get('py-status').textContent = tr('Python 준비 완료 (브라우저 로컬 실행)', 'Python 就绪（浏览器本地执行）');
+  } else {
+    get('py-status').textContent = tr('브라우저 Python 환경 준비 중…', '正在初始化浏览器 Python 环境…');
+  }
+  buttons(busy);
+}
 
 function buttons(wait) {
   busy = wait;
@@ -252,12 +290,20 @@ function buttons(wait) {
   get('source-file').disabled = busy;
   get('original').readOnly = busy;
   if (!linesOutput) {
-    get('parse-status').textContent = get('ai-status').textContent = '请先完成 01 读取';
+    get('parse-status').textContent = get('ai-status').textContent = tr('먼저 01 파일 읽기를 완료하세요', '请先完成 01 读取');
   } else {
     for (const id of ['parse-status', 'ai-status']) {
-      if (get(id).textContent === '请先完成 01 读取') get(id).textContent = '等待点击';
+      if (['먼저 01 파일 읽기를 완료하세요', '请先完成 01 读取'].includes(get(id).textContent)) {
+        get(id).textContent = tr('실행 대기', '等待点击');
+      }
     }
   }
+  steps.forEach((step, i) => {
+    const el = get(step + '-status');
+    if (!get(step + '-output').textContent) {
+      el.textContent = get(inputs[i]).textContent ? tr('실행 대기', '等待点击') : tr('이전 단계 대기', '等待上一步');
+    }
+  });
 }
 
 function setDownload(id, filename, content, mime = 'application/json;charset=utf-8') {
@@ -273,7 +319,7 @@ function clearFrom(start) {
     if (i > start) get(inputs[i]).textContent = '';
     get(step + '-output').textContent = '';
     get(step + '-file').hidden = true;
-    get(step + '-status').textContent = get(inputs[i]).textContent ? '等待点击' : '等待上一步';
+    get(step + '-status').textContent = get(inputs[i]).textContent ? tr('실행 대기', '等待点击') : tr('이전 단계 대기', '等待上一步');
   }
   if (start <= 2) {
     get('removed-output').textContent = '';
@@ -303,7 +349,8 @@ function invalidate() {
 
 const bootPromise = ChatlogBridge.boot(stage => {
   if (stage === 'ready') {
-    get('py-status').textContent = 'Python 就绪（浏览器本地执行）';
+    pyReady = true;
+    get('py-status').textContent = tr('Python 준비 완료 (브라우저 로컬 실행)', 'Python 就绪（浏览器本地执行）');
     ChatlogBridge.getSources().then(src => {
       get('code-load').textContent = src.load_chat;
       get('code-parse').textContent = src.parse_messages;
@@ -312,15 +359,17 @@ const bootPromise = ChatlogBridge.boot(stage => {
       get('code-system').textContent = src.remove_system_messages;
       get('code-mask').textContent = src.mask_pii;
     }).catch(err => {
-      get('py-status').textContent = '源码加载失败：' + err.message;
+      pyError = err.message;
+      get('py-status').textContent = tr('소스 코드 로드 실패: ', '源码加载失败：') + err.message;
     });
   }
 }).catch(err => {
-  get('py-status').textContent = 'Python 加载失败: ' + err.message;
+  pyError = err.message;
+  get('py-status').textContent = tr('Python 로드 실패: ', 'Python 加载失败: ') + err.message;
 });
 
 const STAGE_SAMPLES = {
-  speaker_first_pipe: get('original').value
+  all_in_one: get('original').value
 };
 
 get('preset').addEventListener('change', async () => {
@@ -329,7 +378,7 @@ get('preset').addEventListener('change', async () => {
   get('original').value = '';
   invalidate();
   buttons(true);
-  get('load-status').textContent = '正在加载示例…';
+  get('load-status').textContent = tr('예시 불러오는 중…', '正在加载示例…');
   if (!STAGE_SAMPLES[key]) {
     try {
       const resp = await fetch(`./examples/${key}.txt`);
@@ -337,31 +386,38 @@ get('preset').addEventListener('change', async () => {
     } catch {}
   }
   get('original').value = STAGE_SAMPLES[key] || '';
-  get('load-status').textContent = STAGE_SAMPLES[key] ? '请点击运行读取' : '示例加载失败，请重新选择或粘贴原文';
+  get('load-status').textContent = STAGE_SAMPLES[key]
+    ? tr('읽기 실행을 눌러 주세요', '请点击运行读取')
+    : tr('예시를 불러오지 못했습니다. 다시 선택하거나 직접 입력하세요', '示例加载失败，请重新选择或粘贴原文');
   buttons(false);
 });
 
 get('original').addEventListener('input', () => { get('preset').value = ''; get('source-file').value = ''; invalidate(); });
 get('source-file').addEventListener('change', () => { get('preset').value = ''; get('original').value = ''; invalidate(); });
 get('parse-choice').addEventListener('change', showNext);
+window.addEventListener('hashchange', applyLanguage);
+applyLanguage();
 
 get('load-button').addEventListener('click', async () => {
   if (busy) return;
   const file = get('source-file').files[0];
   const text = get('original').value;
-  if (!file && !text) { get('load-status').textContent = '请粘贴原文或选择文件。'; return; }
+  if (!file && !text) {
+    get('load-status').textContent = tr('원문을 붙여 넣거나 파일을 선택하세요.', '请粘贴原文或选择文件。');
+    return;
+  }
   invalidate();
   buttons(true);
-  get('load-status').textContent = '正在运行…';
+  get('load-status').textContent = tr('실행 중…', '正在运行…');
   try {
     await bootPromise;
     const rawBytes = file ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(text);
     const result = await ChatlogBridge.loadBytes(rawBytes);
     linesOutput = result.output;
     for (const id of ['load-output', 'parse-input', 'ai-input']) get(id).textContent = linesOutput;
-    setDownload('original-file', '01-原始聊天记录.txt', rawBytes, 'application/octet-stream');
+    setDownload('original-file', '01-original.txt', rawBytes, 'application/octet-stream');
     setDownload('lines-file', '02-load_chat.json', linesOutput);
-    get('load-status').textContent = '读取完成，可选择第 02 步的解析模式';
+    get('load-status').textContent = tr('읽기 완료 · 02 단계 분석 모드를 실행하세요', '读取完成，可选择第 02 步的解析模式');
   } catch (err) {
     get('load-status').textContent = err.message;
   } finally {
@@ -379,7 +435,9 @@ async function runParse(mode) {
   if (mode === 'default') get('review-panel').hidden = true;
   get('parse-choice').value = mode;
   showNext();
-  status.textContent = mode === 'normalized' ? '正在运行规范化解析…' : '正在运行自动分流…';
+  status.textContent = mode === 'normalized'
+    ? tr('정규화 분석 실행 중…', '正在运行规范化解析…')
+    : tr('자동 분기 실행 중…', '正在运行自动分流…');
   try {
     const result = await ChatlogBridge.parseLines(linesOutput, mode);
     outputs[mode] = result.output;
@@ -389,15 +447,23 @@ async function runParse(mode) {
     showNext();
     const r = result.review;
     if (mode === 'default') {
-      const summary = `规范化直通 ${r.normalized_count} 条，无本地模型，保留原文 ${r.fallback_count} 行`;
-      const details = r.issues.slice(0, 50).map(issue => `原文行 ${issue.source_lines.join('、')} · ${issue.reason}`);
+      const summary = tr(
+        `규칙 직통 ${r.normalized_count}건, 로컬 모델 없음 · 원문 보존 ${r.fallback_count}줄`,
+        `规范化直通 ${r.normalized_count} 条，无本地模型，保留原文 ${r.fallback_count} 行`
+      );
+      const details = r.issues.slice(0, 50).map(issue =>
+        tr(`원문 ${issue.source_lines.join(', ')}줄 · ${issue.reason}`, `原文行 ${issue.source_lines.join('、')} · ${issue.reason}`)
+      );
       get('review-output').textContent = [summary, ...details].join('\n\n');
       get('review-panel').hidden = false;
       get('review-panel').open = details.length > 0;
       setDownload('review-file', '05-review.json', result.review_full);
       status.textContent = summary;
     } else {
-      status.textContent = `已完成（直接解析 ${r.normalized_count} 条，回退 ${r.fallback_count} 行），可在 03 继续运行`;
+      status.textContent = tr(
+        `완료 (직접 추출 ${r.normalized_count}건, 원문 보존 ${r.fallback_count}줄) · 03에서 계속 실행하세요`,
+        `已完成（直接解析 ${r.normalized_count} 条，回退 ${r.fallback_count} 行），可在 03 继续运行`
+      );
     }
   } catch (err) {
     status.textContent = err.message;
@@ -416,23 +482,31 @@ steps.forEach((step, i) => {
     clearFrom(i);
     buttons(true);
     const status = get(step + '-status');
-    status.textContent = '正在运行…';
+    status.textContent = tr('실행 중…', '正在运行…');
     try {
       const result = await ChatlogBridge[step](input);
       get(step + '-output').textContent = result.output;
       get(step + '-output').scrollTop = 0;
       if (i + 1 < steps.length) {
         get(inputs[i + 1]).textContent = result.output;
-        get(steps[i + 1] + '-status').textContent = '等待点击';
+        get(steps[i + 1] + '-status').textContent = tr('실행 대기', '等待点击');
       }
-      status.textContent = '已完成';
-      if (step === 'sort') status.textContent = result.ordered ? '已按时间排序' : '未排序，保留原顺序';
+      status.textContent = tr('완료', '已完成');
+      if (step === 'sort') {
+        status.textContent = result.ordered
+          ? tr('시간순 정렬 완료', '已按时间排序')
+          : tr('정렬 건너뜀 · 원래 순서 유지', '未排序，保留原顺序');
+      }
       if (step === 'system') {
         const count = result.total - result.kept;
         get('removed-output').textContent = result.removed;
         get('removed-panel').hidden = !count;
-        status.textContent = `输入 ${result.total} 条，移除 ${count} 条，保留 ${result.kept} 条` +
-          (result.uncertain ? ` · 移除项中有 ${result.uncertain} 条无法确认` : '');
+        status.textContent = tr(
+          `입력 ${result.total}건, 제거 ${count}건, 보존 ${result.kept}건` +
+            (result.uncertain ? ` · 제거 항목 중 확인 필요 ${result.uncertain}건` : ''),
+          `输入 ${result.total} 条，移除 ${count} 条，保留 ${result.kept} 条` +
+            (result.uncertain ? ` · 移除项中有 ${result.uncertain} 条无法确认` : '')
+        );
       }
       const mode = get('parse-choice').value;
       if (step === 'mask') setDownload('mask-file', '07-cleaned.txt', result.output, 'text/plain;charset=utf-8');
