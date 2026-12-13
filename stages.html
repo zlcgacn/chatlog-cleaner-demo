@@ -27,6 +27,7 @@ textarea, pre { min-width: 0; margin: 0; padding: 1rem; tab-size: 4; font: inher
 pre { min-height: 4rem; height: auto; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
 .source pre { background: #10161e; color: #e2ebf7; }
 .source code { font: inherit; }
+pre.data, .input textarea { max-height: clamp(12rem, 36vh, 24rem); overflow: auto; }
 @media (max-width: 850px) {
   nav { position: static; }
   main { padding: .4rem; }
