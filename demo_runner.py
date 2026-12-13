@@ -125,6 +125,7 @@ def run_finish(messages_json):
 def get_sources():
     """Return real Python source snippets directly from the loaded modules."""
     core_src = inspect.getsource(core)
+    mask_patterns = core_src[core_src.index("_EMAIL_RE = "):core_src.index("def load_chat(")]
     sys_block = core_src[
         core_src.index("SYSTEM_PATTERNS = ") : core_src.index("def remove_system_messages(")
     ] + inspect.getsource(core.remove_system_messages)
@@ -136,7 +137,10 @@ def get_sources():
             core._route_messages,
             core._physical_lines,
             _layout.infer_layout,
+            _layout._candidates,
+            _layout._score,
             _layout.Layout,
+            _layout._shape,
         )
     )
     sort_block = "\n\n".join(inspect.getsource(obj) for obj in (sortable, core.sort_messages))
@@ -158,7 +162,7 @@ def get_sources():
             "normalize_time": inspect.getsource(core.normalize_time),
             "sort_messages": sort_block,
             "remove_system_messages": sys_block,
-            "mask_pii": inspect.getsource(core.mask_pii),
+            "mask_pii": mask_patterns + inspect.getsource(core.mask_pii),
             "pipeline": pipeline_block,
         },
         ensure_ascii=False,
