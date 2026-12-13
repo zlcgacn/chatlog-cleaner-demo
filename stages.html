@@ -10,28 +10,40 @@
 body { margin: 0; background: #14181d; color: #e2e8f0; }
 nav { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding: .65rem 1rem; background: #222832; z-index: 1; align-items: center; }
 main { padding: .65rem 1rem 2rem; }
-h2 { font: inherit; font-weight: 700; margin: .25rem 0; color: #ebf4ff; }
-section { scroll-margin-top: 4rem; margin: 1.2rem 0; border: 1px solid #39444f; background: #191f26; }
-section > header { padding: .55rem .8rem; background: #242c36; display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
-.panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #39444f; }
-.panes > div:first-child { grid-column: 1 / -1; order: 1; }
-.panes > div { display: flex; flex-direction: column; min-width: 0; background: #191f26; }
-.label { display: block; padding: .4rem .7rem; background: #202833; }
-textarea, pre { min-width: 0; margin: 0; padding: .6rem .7rem; overflow: auto; tab-size: 4; font: inherit; }
-pre { min-height: 4rem; height: min(36vh, 24rem); }
-.panes pre:has(> code) { height: auto; max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.panes pre > code { font: inherit; }
+h2 { margin: 0; font: bold 1.42rem/1.4 Consolas, monospace; color: white; overflow-wrap: anywhere; }
+section { scroll-margin-top: 5rem; margin: 1.5rem 0 3rem; border: 1px solid #435261; background: #151c25; }
+section > header, summary { padding: .9rem 1rem; background: #263548; }
+section > header { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; }
+section > header a { margin-left: auto; }
+.panes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; padding: 1rem; }
+.panes > div { min-width: 0; display: flex; flex-direction: column; background: #10161e; border-top: 4px solid var(--accent); }
+.source { grid-column: 1 / -1; --accent: #a6caff; --bar: #203854; }
+.input { --accent: #ffcf80; --bar: #45351e; scroll-margin-top: 6rem; }
+.output { --accent: #70e6bf; --bar: #143e36; }
+.label { display: block; padding: .6rem 1rem; background: var(--bar,#202833); color: var(--accent,#e2e8f0); font: bold 1.1rem/1.5 system-ui,sans-serif; }
+.label a { float: right; font-size: .9rem; color: white; }
+textarea, pre { min-width: 0; margin: 0; padding: 1rem; tab-size: 4; font: inherit; }
+pre { min-height: 4rem; height: auto; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+.source pre { background: #10161e; color: #e2ebf7; }
+.source code { font: inherit; }
+@media (max-width: 850px) {
+  nav { position: static; }
+  main { padding: .4rem; }
+  .panes { padding: .5rem; grid-template-columns: minmax(0,1fr); }
+  section, .input { scroll-margin-top: .5rem; }
+  pre { padding: .7rem; font-size: 14px; }
+}
 input[type="file"] { max-width: 100%; }
-pre.data { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 textarea { background: #14181d; color: inherit; border: none; width: 100%; min-height: 9rem; flex: 1; resize: vertical; }
 button, select, input { font: inherit; }
 button { padding: .12rem .55rem; color: inherit; background: #303d4c; border: 1px solid #647c96; cursor: pointer; }
 button:disabled { opacity: .48; cursor: not-allowed; }
 a, output { color: #b2d4fc; }
-.second { margin-top: .65rem; }
+.second { padding-top: 0; }
 .note { color: #9fb3c8; font-size: .92em; margin-left: auto; }
 :focus-visible { outline: 2px solid #a8c8ff; outline-offset: -2px; }
-@media (max-width: 850px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+
 </style>
 </head>
 <body>
@@ -48,52 +60,61 @@ a, output { color: #b2d4fc; }
 <main>
 <section id="load">
   <header>
-    <h2>01 · load_chat</h2>
+    <h2>01 · 读取文件　load_chat</h2>
+    <select id="preset">
+      <option value="classic">经典综合案例（三语+冒号+真假脱敏+破损行）</option>
+      <option value="ubuntu_irc">真实 Ubuntu IRC 原文（24行）</option>
+      <option value="damaged">真实随机破损测试集（62行）</option>
+      <option value="kakaotalk_android">真实 KakaoTalk Android 导出</option>
+      <option value="dots">PR #27 乱序时间规范化+排序</option>
+    </select>
     <button id="load-button">运行读取</button>
-    <button id="fill-demo" type="button">填入 PR #27 示例</button>
     <output id="load-status" aria-live="polite"></output>
-  </header>
+  <a href="#load-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码</span><pre><code id="code-load">加载中…</code></pre></div>
-    <div>
+    <div class="source"><span class="label">源代码</span><pre><code id="code-load">加载中…</code></pre></div>
+    <div class="input" id="load-io">
       <label class="label" for="original">输入 · 聊天记录 <a id="original-file" hidden>下载</a></label>
-      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">[2026.11.9 14:08] 민수: 연락처는 010-1234-5678입니다.
-[2026.11.9 09:30] 지은: 안녕하세요! 오늘 회의 시작할게요.
-[2026.11.9 14:05] 민수: 메일은 minsu@example.com 입니다.
-[2026.11.9 14:07] 지은: 네, 확인했습니다.</textarea>
+      <textarea id="original" placeholder="粘贴聊天原文，也可以选择原始文件" spellcheck="false">[2026.11.9 14:08] 민수: 01012345678@naver.com 으로 자료 보냈어요, 회의 시간: 3:00
+[2026.11.9 09:30] 지은: 안녕하세요! “지은님이 들어왔습니다” 알림 테스트 중이에요.
+[2026.11.9 14:05] Alex: [ETA 3:00] confirmed, see https://example.org/a:b
+[2026.11.9 14:06] 지은님이 들어왔습니다.
+[2026.11.9 14:07] 민수: User42:123 / 고객센터 1588-1234 / 주민번호 예시 901010-1234567 (마스킹 제외)
+[2026.11.9 14:09] 서연: 연락처 +82 10-9876-5432, 비상연락 010-1234-5678, 我先去302호了。
+[:10] Alex: 시간 앞부분이 깨진 줄 (010-5555-6666)</textarea>
       <input id="source-file" type="file" aria-label="选择原始聊天记录文件">
     </div>
-    <div><span class="label">输出 · list[str] <a id="lines-file" hidden>下载</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出 · list[str] <a id="lines-file" hidden>下载</a></span><pre class="data" id="load-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="parse">
   <header>
-    <h2>02 · parse_messages</h2>
+    <h2>02 · 解析消息　parse_messages</h2>
     <button id="parse-button" disabled>运行规范化输入</button>
     <button id="ai-button" disabled>运行自动分流</button>
     <output id="parse-status" aria-live="polite"></output>
-  </header>
+  <a href="#parse-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码 · parse_messages &amp; infer_layout</span><pre><code id="code-parse">加载中…</code></pre></div>
-    <div><span class="label">输入 · 01 的实际输出</span><pre class="data" id="parse-input" tabindex="0"></pre></div>
-    <div><span class="label">规范化输出 · list[dict] <a id="default-file" hidden>下载</a></span><pre class="data" id="parse-output" tabindex="0"></pre></div>
+    <div class="source"><span class="label">源代码 · parse_messages &amp; infer_layout</span><pre><code id="code-parse">加载中…</code></pre></div>
+    <div class="input" id="parse-io"><span class="label">输入 · 01 的实际输出</span><pre class="data" id="parse-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">规范化输出 · list[dict] <a id="default-file" hidden>下载</a></span><pre class="data" id="parse-output" tabindex="0"></pre></div>
   </div>
   <div class="panes second">
-    <div><span class="label">自动分流输出 · list[dict] <a id="ai-file" hidden>下载</a></span>
+    <div class="input"><span class="label">输入 · 同一份 list[str]</span><pre class="data" id="ai-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">自动分流输出 · list[dict] <a id="ai-file" hidden>下载</a></span>
       <pre class="data" id="ai-output" tabindex="0"></pre>
       <details id="review-panel" hidden>
         <summary>原文校验 <a id="review-file" hidden>下载</a></summary>
         <pre class="data" id="review-output" tabindex="0"></pre>
       </details>
     </div>
-    <div><span class="label">输入 · 同一份 list[str]</span><pre class="data" id="ai-input" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="normalize">
   <header>
-    <h2>03 · normalize_time (PR #27)</h2>
+    <h2>03 · 统一时间　normalize_time</h2>
     <label>02 的输出
       <select id="parse-choice">
         <option value="normalized">规范化输入</option>
@@ -101,29 +122,29 @@ a, output { color: #b2d4fc; }
       </select>
     </label>
     <button id="system-button" disabled>运行时间规范化、排序、过滤和脱敏</button>
-  </header>
+  <a href="#normalize-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码</span><pre><code id="code-normalize">加载中…</code></pre></div>
-    <div><span class="label">输入</span><pre class="data" id="waiting-input" tabindex="0"></pre></div>
-    <div><span class="label">输出 <a id="normalize-file" hidden>下载完整结果</a></span><pre class="data" id="normalize-output" tabindex="0"></pre></div>
+    <div class="source"><span class="label">源代码</span><pre><code id="code-normalize">加载中…</code></pre></div>
+    <div class="input" id="normalize-io"><span class="label">输入</span><pre class="data" id="waiting-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出 <a id="normalize-file" hidden>下载完整结果</a></span><pre class="data" id="normalize-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="sort">
-  <header><h2>04 · sort_messages</h2><output id="sort-status" aria-live="polite">等待运行</output></header>
+  <header><h2>04 · 按时间排序　sort_messages</h2><output id="sort-status" aria-live="polite">等待运行</output><a href="#sort-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码</span><pre><code id="code-sort">加载中…</code></pre></div>
-    <div><span class="label">输入</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
-    <div><span class="label">输出 <a id="sort-file" hidden>下载完整结果</a></span><pre class="data" id="sort-output" tabindex="0"></pre></div>
+    <div class="source"><span class="label">源代码</span><pre><code id="code-sort">加载中…</code></pre></div>
+    <div class="input" id="sort-io"><span class="label">输入</span><pre class="data" id="sort-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出 <a id="sort-file" hidden>下载完整结果</a></span><pre class="data" id="sort-output" tabindex="0"></pre></div>
   </div>
 </section>
 
 <section id="system">
-  <header><h2>05 · remove_system_messages</h2><output id="system-status" aria-live="polite">请先运行 02</output></header>
+  <header><h2>05 · 过滤系统通知　remove_system_messages</h2><output id="system-status" aria-live="polite">请先运行 02</output><a href="#system-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码</span><pre><code id="code-system">加载中…</code></pre></div>
-    <div><span class="label">输入 · 过滤前</span><pre class="data" id="system-input" tabindex="0"></pre></div>
-    <div><span class="label">输出 · 过滤后 <a id="system-file" hidden>下载完整结果</a></span><pre class="data" id="system-output" tabindex="0"></pre></div>
+    <div class="source"><span class="label">源代码</span><pre><code id="code-system">加载中…</code></pre></div>
+    <div class="input" id="system-io"><span class="label">输入 · 过滤前</span><pre class="data" id="system-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出 · 过滤后 <a id="system-file" hidden>下载完整结果</a></span><pre class="data" id="system-output" tabindex="0"></pre></div>
   </div>
   <div id="removed-panel" hidden>
     <span class="label">移除的记录 · 对照原文</span>
@@ -132,11 +153,11 @@ a, output { color: #b2d4fc; }
 </section>
 
 <section id="mask">
-  <header><h2>06 · mask_pii</h2><a id="mask-file" hidden>下载清洗结果</a></header>
+  <header><h2>06 · 隐藏联系方式　mask_pii</h2><a id="mask-file" hidden>下载清洗结果</a><a href="#mask-io">跳到输入与输出 ↓</a></header>
   <div class="panes">
-    <div><span class="label">源码</span><pre><code id="code-mask">加载中…</code></pre></div>
-    <div><span class="label">输入</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
-    <div><span class="label">输出</span><pre class="data" id="mask-output" tabindex="0"></pre></div>
+    <div class="source"><span class="label">源代码</span><pre><code id="code-mask">加载中…</code></pre></div>
+    <div class="input" id="mask-io"><span class="label">输入</span><pre class="data" id="mask-input" tabindex="0"></pre></div>
+    <div class="output"><span class="label">输出</span><pre class="data" id="mask-output" tabindex="0"></pre></div>
   </div>
 </section>
 </main>
@@ -202,22 +223,36 @@ const bootPromise = ChatlogBridge.boot(stage => {
       get('code-sort').textContent = src.sort_messages;
       get('code-system').textContent = src.remove_system_messages;
       get('code-mask').textContent = src.mask_pii;
-    }).catch(() => {});
+    }).catch(err => {
+      get('py-status').textContent = '源码加载失败：' + err.message;
+    });
   }
 }).catch(err => {
   get('py-status').textContent = 'Python 加载失败: ' + err.message;
 });
 
-get('fill-demo').onclick = () => {
-  get('source-file').value = '';
-  get('original').value = [
+const STAGE_SAMPLES = {
+  classic: get('original').value,
+  dots: [
     '[2026.11.9 14:08] 민수: 연락처는 010-1234-5678입니다.',
     '[2026.11.9 09:30] 지은: 안녕하세요! 오늘 회의 시작할게요.',
     '[2026.11.9 14:05] 민수: 메일은 minsu@example.com 입니다.',
     '[2026.11.9 14:07] 지은: 네, 확인했습니다.'
-  ].join('\n');
-  invalidate();
+  ].join('\n')
 };
+
+get('preset').addEventListener('change', async () => {
+  const key = get('preset').value;
+  get('source-file').value = '';
+  if (!STAGE_SAMPLES[key]) {
+    try {
+      const resp = await fetch(`./examples/${key}.txt`);
+      if (resp.ok) STAGE_SAMPLES[key] = await resp.text();
+    } catch {}
+  }
+  get('original').value = STAGE_SAMPLES[key] || '';
+  invalidate();
+});
 
 get('original').addEventListener('input', () => { get('source-file').value = ''; invalidate(); });
 get('source-file').addEventListener('change', () => { get('original').value = ''; invalidate(); });

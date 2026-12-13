@@ -1,0 +1,24 @@
+﻿[08:51] <elfy> Unit193: thanks for looking at the 32 bit
+[08:55] <Unit193> I may have managed to boot so I didn't see the issue.  I don't know.
+[08:57] <slickymasterWork> which -docs are you talking about elfy?
+[08:59] <Unit193> slickymasterWork: https://launchpad.net/ubuntu/+source/xubuntu-docs/15.04.2
+[08:59] <Unit193> elfy: Next rebuild will catch it.
+[09:00] <slickymasterWork> oh, ok
+[09:00] <slickymasterWork> I think you're right Unit193 
+[09:00] <Unit193> slickymasterWork: https://launchpad.net/~slickymaster-d
+[09:00] <Unit193> I know I'm right. :P
+[09:01] <slickymasterWork> lol 
+[10:09] <bluesabre> looks like xubuntu-docs is published in release now
+[10:11] <slickymasterWork> yeaps bluesabre \o/
+[10:17] <bluesabre> I've never requested a rebuild, does hitting the button rebuild for everyone or go to another screen?
+[10:18] <bluesabre> http://i.imgur.com/hcyslUC.png
+[10:18] <bluesabre> knome, elfy, ochosi ^ ?
+[10:18] <knome> i think it just rebuilds
+[10:19] <bluesabre> so, I should poke -release before pressing in case they want to rebuild something in 5 minutes then
+[10:22] <knome> i guess so
+[10:22] <knome> of course you don't need to rebuild for the WHOLE world
+[10:23] <knome> and i don't think i can ;)
+[10:24] <bluesabre> yeah, the shiny button needs more descriptive text :)
+[10:25] <knome> yep
+[10:26] <knome> mention that in #ubuntu-quality and ping balloons :)
+[10:38] <knome> upgrading laptop to vivid
